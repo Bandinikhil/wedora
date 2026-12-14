@@ -4,7 +4,7 @@ Wedora brings Indian wedding planning into a shared family workspace for events,
 
 | Experience | Planned capabilities |
 | --- | --- |
-| Public product | Landing page, Google sign-in, create or join a wedding, and an interactive demo called Ashu's Marriage |
+| Public product | Landing page, Google sign-in, create or join a wedding, and an interactive demo called Nikhil's Marriage |
 | Private workspace | The owner and collaborators plan and manage their wedding |
 | Public guest experience | Published wedding site, invitation, RSVP, shared gallery, guest photo upload and event live-stream links without a guest account |
 

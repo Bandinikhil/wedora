@@ -1,1 +1,134 @@
 @import "tailwindcss";
+
+/* Quiet Celebration, from the Wedora Stitch project. */
+@theme {
+  --color-canvas: #faf8f4;
+  --color-surface: #fff;
+  --color-warm-surface: #f3eee7;
+  --color-on-surface: #292d29;
+  --color-on-surface-muted: #626861;
+  --color-outline: #dedad3;
+  --color-control-border: #83877e;
+
+  --color-primary: #486452;
+  --color-primary-hover: #384f40;
+  --color-on-primary: #fff;
+  --color-sage-tint: #e3ebe2;
+  --color-rose-tint: #f1e2e4;
+  --color-lavender-mist: #ece8f0;
+  --color-champagne: #ede3d2;
+  --color-warning: #79571f;
+  --color-warning-container: #fbf4e6;
+  --color-error: #963f42;
+  --color-error-container: #f9ecec;
+  --color-on-error: #fff;
+
+  --spacing-gutter-xs: 0.25rem;
+  --spacing-gutter-sm: 0.5rem;
+  --spacing-gutter-md: 1rem;
+  --spacing-gutter-lg: 1.5rem;
+  --spacing-gutter-xl: 2rem;
+  --spacing-page-margin: 1.5rem;
+  --spacing-section: 3rem;
+  --spacing-control: 2.75rem;
+  --spacing-sidebar: 15rem;
+  --container-content: 75rem;
+
+  --radius-sm: 0.25rem;
+  --radius-control: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --shadow-card: 0 1px 2px rgb(41 45 41 / 4%);
+
+  --text-display-lg: 3.5rem;
+  --text-display-lg--line-height: 4rem;
+  --text-display-lg--letter-spacing: -0.03125rem;
+  --text-display-lg--font-weight: 600;
+  --text-display-lg-mobile: 2rem;
+  --text-display-lg-mobile--line-height: 2.375rem;
+  --text-display-lg-mobile--letter-spacing: -0.015625rem;
+  --text-display-lg-mobile--font-weight: 600;
+  --text-display-md: 2.5rem;
+  --text-display-md--line-height: 3rem;
+  --text-display-md--letter-spacing: -0.015625rem;
+  --text-display-md--font-weight: 600;
+  --text-display-md-mobile: 1.75rem;
+  --text-display-md-mobile--line-height: 2.125rem;
+  --text-display-md-mobile--letter-spacing: -0.0125rem;
+  --text-display-md-mobile--font-weight: 600;
+  --text-headline-lg: 1.875rem;
+  --text-headline-lg--line-height: 2.25rem;
+  --text-headline-lg--letter-spacing: -0.0125rem;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 1.25rem;
+  --text-headline-md--line-height: 1.75rem;
+  --text-headline-md--letter-spacing: -0.00625rem;
+  --text-headline-md--font-weight: 600;
+  --text-headline-sm: 1.125rem;
+  --text-headline-sm--line-height: 1.5rem;
+  --text-headline-sm--font-weight: 600;
+  --text-title-md: 1rem;
+  --text-title-md--line-height: 1.5rem;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5rem;
+  --text-body-lg--font-weight: 400;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.375rem;
+  --text-body-md--font-weight: 400;
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-body-sm--font-weight: 400;
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--font-weight: 500;
+  --text-label-md: 0.75rem;
+  --text-label-md--line-height: 1rem;
+  --text-label-md--letter-spacing: 0.0125rem;
+  --text-label-md--font-weight: 500;
+  --text-label-sm: 0.6875rem;
+  --text-label-sm--line-height: 0.875rem;
+  --text-label-sm--letter-spacing: 0.01875rem;
+  --text-label-sm--font-weight: 500;
+
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), Georgia, serif;
+}
+
+:root {
+  --duration-state-change: 120ms;
+  --duration-surface-enter: 220ms;
+  --duration-surface-exit: 150ms;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply min-h-screen bg-canvas font-sans text-body-md text-on-surface;
+  }
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}
+
+@utility transition-state {
+  @apply transition-colors ease-state-change;
+  transition-duration: var(--duration-state-change);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

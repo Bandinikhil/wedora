@@ -1,6 +1,6 @@
 # Planned routes
 
-All product routes below are unimplemented. The standalone scaffold page currently occupies `/`. Move it into `(marketing)` when implementing the landing page. App Router group names in parentheses are omitted from URLs.
+The marketing landing page is implemented at `/`. The remaining paths are planned. App Router group names in parentheses are omitted from URLs.
 
 | Experience | Planned paths |
 | --- | --- |
