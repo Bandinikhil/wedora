@@ -1,57 +1,8 @@
-import { fork } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { once } from "node:events";
-import { createServer } from "node:net";
-import { expect, test as base, type APIRequestContext } from "@playwright/test";
+import {expect,type APIRequestContext} from "@playwright/test";
 import { MongoClient } from "mongodb";
-import { MongoMemoryReplSet } from "mongodb-memory-server-core";
+import type { MongoMemoryReplSet } from "mongodb-memory-server-core";
+import {test} from "./fixture";
 
-// Each test gets a fresh auth singleton, rate limiter and database. Never use .env's Atlas URI.
-const test = base.extend<{ mongo: MongoMemoryReplSet; appOrigin: string | null }>({
-  appOrigin: [null, { option: true }],
-  mongo: [async ({}, use) => {
-    const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
-    try {
-      await use(mongo);
-    } finally {
-      await mongo.stop();
-    }
-  }, { timeout: 120_000 }],
-  baseURL: async ({ mongo, appOrigin }, use) => {
-    const host = "127.0.0.1";
-    const listener = createServer().listen(0, host);
-    await once(listener, "listening");
-    const address = listener.address();
-    listener.close();
-    if (!address || typeof address === "string") throw new Error("No test port");
-    const origin = `http://${host}:${address.port}`;
-    const app = fork(require.resolve("next/dist/bin/next"), [
-      "start", "--hostname", host, "--port", String(address.port),
-    ], {
-      env: {
-        ...process.env,
-        NODE_ENV: "production",
-        APP_URL: appOrigin ?? origin,
-        AUTH_SECRET: randomBytes(32).toString("hex"),
-        MONGODB_URI: mongo.getUri(),
-        MONGODB_DB_NAME: "wedora_test",
-      },
-    });
-    try {
-      await expect.poll(async () => fetch(origin).then(r => r.ok, () => false)).toBe(true);
-      await use(origin);
-    } finally {
-      if (app.exitCode === null && app.signalCode === null) {
-        const exited = once(app, "exit");
-        app.kill();
-        await exited;
-      }
-    }
-  },
-});
-
-// Use installed Chrome by default. Set PLAYWRIGHT_CHANNEL=chromium for Playwright Chromium.
-test.use({ channel: process.env.PLAYWRIGHT_CHANNEL ?? "chrome" });
 const credentials = { email: "dev@example.com", password: "test-only-passphrase" };
 const member = { ...credentials, name: "Asha" };
 const auth = "/api/v1/auth";
@@ -93,10 +44,12 @@ test("mobile signup, signed-in redirect, logout, session revocation and returnin
   await page.getByLabel("Email address").fill(credentials.email);
   await password.fill(credentials.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Signed in as Asha (dev@example.com)")).toBeVisible();
+  await expect(page).toHaveURL("/onboarding");
+  await expect(page.getByRole("heading", {name:"Welcome to Wedora, Asha"})).toBeVisible();
+  await expect(page.getByText("Signed in as dev@example.com", {exact:false})).toBeVisible();
   await expect(page.getByRole("link", { name: "Create your wedding" })).toHaveCount(0);
   await page.goto("/sign-in");
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/onboarding");
   const signedIn = await page.context().cookies();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
@@ -255,6 +208,38 @@ test("sign-out rejects untrusted origins without revoking the session", async ({
   const response = await request.post(`${auth}/sign-out`, { headers: { origin: "https://other.example" } });
   expect(response.status()).toBe(403);
   expect((await (await request.get(`${auth}/get-session`)).json()).user.email).toBe(member.email);
+});
+
+test("auth reuses existing email and expiry indexes with custom names", async ({ request, mongo }) => {
+  const client = new MongoClient(mongo.getUri());
+  try {
+    const db = client.db("wedora_test");
+    const users = db.collection("users");
+    const sessions = db.collection("sessions");
+    await users.createIndex({ email: 1 }, { unique: true, name: "users_email_uidx" });
+    await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "sessions_expiry" });
+
+    await registerAndSignIn(request);
+    expect((await (await request.get(`${auth}/get-session`)).json()).user.email).toBe(member.email);
+    expect(await users.indexes()).toContainEqual(expect.objectContaining({ name: "users_email_uidx", unique: true }));
+    expect(await sessions.indexes()).toContainEqual(
+      expect.objectContaining({ name: "sessions_expiry", expireAfterSeconds: 0 }),
+    );
+  } finally {
+    await client.close();
+  }
+});
+
+test("auth rejects a conflicting session expiry policy", async ({ request, mongo }) => {
+  const client = new MongoClient(mongo.getUri());
+  try {
+    await client.db("wedora_test").collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 3600 });
+    const response = await request.post(`${auth}/sign-up/email`, { data: member });
+    expect(response.status()).toBe(503);
+    expect((await response.json()).code).toBe("AUTH_UNAVAILABLE");
+  } finally {
+    await client.close();
+  }
 });
 
 test("MongoDB expires abandoned sessions at their stored expiry date", async ({ request, mongo }) => {

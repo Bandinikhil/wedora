@@ -10,7 +10,9 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
+    "review": "npm run build && node scripts/review.mjs",
     "test:auth": "npm run build && playwright test tests/auth.spec.ts --output=.next/auth-test-results",
+    "test:wedding": "npm run build && playwright test tests/wedding.spec.ts --output=.next/wedding-test-results",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit"
   },

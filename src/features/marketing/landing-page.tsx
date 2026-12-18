@@ -104,9 +104,12 @@ function Hero({ user }: LandingPageProps) {
         </p>
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-gutter-md lg:pt-2">
           {user ? (
-            <p className="min-w-0 wrap-anywhere text-on-surface-muted">
-              Signed in as <strong className="font-medium text-on-surface">{user.name}</strong> ({user.email})
-            </p>
+            <>
+              <ButtonLink href="/dashboard">Open workspace</ButtonLink>
+              <p className="min-w-0 wrap-anywhere text-on-surface-muted">
+                Signed in as <strong className="font-medium text-on-surface">{user.name}</strong> ({user.email})
+              </p>
+            </>
           ) : (
             <ButtonLink href="/sign-in?mode=signup" className="lg:px-6">Create your wedding</ButtonLink>
           )}

@@ -24,7 +24,7 @@ function authError(status: number, code?: string) {
   }
 }
 
-export function AuthForm({ signingUp }: { signingUp: boolean }) {
+export function AuthForm({ signingUp, destination }: { signingUp: boolean; destination: string }) {
   const [showPassword, setShowPassword] = useState(false);
 
   const [state, submit, pending] = useActionState(async (_previous: typeof initialState, fields: FormData) => {
@@ -45,7 +45,8 @@ export function AuthForm({ signingUp }: { signingUp: boolean }) {
         return { name, email, error: authError(result.error.status, result.error.code) };
       }
       if (!signingUp) notifySessionChange();
-      window.location.replace(signingUp ? "/sign-in?mode=registered" : "/");
+      const next = destination === "/dashboard" ? "" : "&next="+encodeURIComponent(destination);
+      window.location.replace(signingUp ? "/sign-in?mode=registered"+next : destination);
       return { name, email, error: "" };
     } catch {
       return { name, email, error: "Couldn’t connect. Check your connection and try again." };
