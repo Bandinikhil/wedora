@@ -5,7 +5,6 @@ import couple from "./assets/wedding-couple.webp";
 import stationery from "./assets/wedding-stationery.webp";
 import { LandingFooter, LandingHeader } from "./landing-header";
 import { LandingIcon, type LandingIconName } from "./landing-icon";
-import { AccessButton, AccessDialog } from "./landing-interactions";
 import { WorkspacePreview } from "./workspace-preview";
 
 const contentWidth = "mx-auto max-w-content px-gutter-md lg:px-gutter-lg";
@@ -53,8 +52,8 @@ const steps = [
   {
     title: "Create your wedding",
     description:
-      "Sign in with Google, add couple names and an optional date, and get your default events and public website link.",
-    mobileDescription: "Sign in with Google and set up your couple workspace and wedding website.",
+      "Sign in with your email, add couple names and an optional date, and get your default events and public website link.",
+    mobileDescription: "Sign in with your email and set up your couple workspace and wedding website.",
   },
   {
     title: "Plan together",
@@ -79,7 +78,11 @@ function ResponsiveCopy({ mobile, desktop }: { mobile: string; desktop: string }
   );
 }
 
-function Hero() {
+type LandingPageProps = {
+  user: { name: string; email: string } | null;
+};
+
+function Hero({ user }: LandingPageProps) {
   return (
     <section aria-labelledby="hero-heading" className={`${contentWidth} grid gap-5 py-8 lg:grid-cols-2 lg:items-center lg:gap-gutter-xl lg:py-section`}>
       <div className="flex flex-col gap-5 lg:gap-gutter-lg">
@@ -100,13 +103,19 @@ function Hero() {
           />
         </p>
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-gutter-md lg:pt-2">
-          <AccessButton className="lg:px-6">Create your wedding</AccessButton>
+          {user ? (
+            <p className="min-w-0 wrap-anywhere text-on-surface-muted">
+              Signed in as <strong className="font-medium text-on-surface">{user.name}</strong> ({user.email})
+            </p>
+          ) : (
+            <ButtonLink href="/sign-in?mode=signup" className="lg:px-6">Create your wedding</ButtonLink>
+          )}
           <ButtonLink href="#demo-preview" variant="secondary" className="min-h-11.5! lg:px-6">
             Explore demo
           </ButtonLink>
         </div>
         <p className="hidden text-body-sm text-on-surface-muted lg:block">
-          Google sign-in for family planners · Wedding guests can visit without an account
+          Email sign-in for family planners · Wedding guests can visit without an account
         </p>
       </div>
 
@@ -195,7 +204,7 @@ function HowItWorks() {
   );
 }
 
-function WeddingWebsite() {
+function WeddingWebsite({ signedIn }: { signedIn: boolean }) {
   return (
     <section aria-labelledby="website-heading" className="border-t border-outline bg-warm-surface py-8 lg:border-t-0 lg:bg-canvas lg:py-section">
       <div className={`${contentWidth} grid gap-4 lg:grid-cols-2 lg:items-center lg:gap-gutter-xl`}>
@@ -217,7 +226,7 @@ function WeddingWebsite() {
             to see on a mobile-friendly site. Your planning workspace and budgets stay private.
           </p>
           <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-            <AccessButton>Create your wedding</AccessButton>
+            {!signedIn && <ButtonLink href="/sign-in?mode=signup">Create your wedding</ButtonLink>}
             <a href="#demo-preview" className="focus-ring transition-state hidden min-h-control items-center gap-2 rounded-control px-2 text-label-lg text-primary hover:text-primary-hover lg:inline-flex">
               Explore demo
               <LandingIcon name="arrow_forward" className="text-lg" />
@@ -229,19 +238,18 @@ function WeddingWebsite() {
   );
 }
 
-export function LandingPage() {
+export function LandingPage({ user }: LandingPageProps) {
   return (
     <>
-      <LandingHeader />
+      <LandingHeader signedIn={!!user} />
       <main id="main-content" tabIndex={-1} className="scroll-mt-24">
-        <Hero />
+        <Hero user={user} />
         <WorkspacePreview />
         <Features />
         <HowItWorks />
-        <WeddingWebsite />
+        <WeddingWebsite signedIn={!!user} />
       </main>
-      <LandingFooter />
-      <AccessDialog />
+      <LandingFooter signedIn={!!user} />
     </>
   );
 }

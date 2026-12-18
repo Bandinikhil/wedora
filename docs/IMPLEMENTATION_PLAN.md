@@ -3,7 +3,7 @@
 | Phase | Status | Scope |
 | --- | --- | --- |
 | 0 | Complete | Next.js starter, toolchain, directory structure, environment placeholders and project documentation |
-| 1 | Planned | Reconcile architecture and contracts, establish shared design foundations and server configuration/data access, and design and implement authentication and wedding membership |
+| 1 | In progress | Email registration, sign-in and sign-out work through Better Auth and MongoDB. Continue architecture and contract reconciliation, shared design foundations, server data access and wedding membership. |
 | 2 | Planned | Onboarding, events and dashboard shell |
 | 3 | Planned | Guest list, event attendance and RSVP |
 | 4 | Planned | Tasks, shopping, expenses and budgets |

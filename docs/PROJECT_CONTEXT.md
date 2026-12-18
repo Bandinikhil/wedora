@@ -4,7 +4,7 @@ Wedora brings Indian wedding planning into a shared family workspace for events,
 
 | Experience | Planned capabilities |
 | --- | --- |
-| Public product | Landing page, Google sign-in, create or join a wedding, and an interactive demo called Nikhil's Marriage |
+| Public product | Landing page, email sign-in, create or join a wedding, and an interactive demo called Nikhil's Marriage |
 | Private workspace | The owner and collaborators plan and manage their wedding |
 | Public guest experience | Published wedding site, invitation, RSVP, shared gallery, guest photo upload and event live-stream links without a guest account |
 
@@ -18,7 +18,7 @@ Wedora brings Indian wedding planning into a shared family workspace for events,
 
 ## Planned services
 
-Google OAuth supports member sign-in, and Google Places and Maps support vendor discovery. MongoDB Atlas stores application records and metadata. Private Google Cloud Storage holds media and documents accessed through signed URLs. Resend handles member invitations, and guest email, WhatsApp and SMS sending stays mocked in V1. Events can reference YouTube Live URLs.
+Better Auth supports email and password sign-in with MongoDB Atlas. Google OAuth is deferred. Google Places and Maps support vendor discovery. MongoDB Atlas stores application records and metadata. Private Google Cloud Storage holds media and documents accessed through signed URLs. Resend handles member invitations, and guest email, WhatsApp and SMS sending stays mocked in V1. Events can reference YouTube Live URLs.
 
 V1 excludes AI assistance, vendor marketplace/payments, guest accounts, custom streaming infrastructure, built-in notifications, advanced localization and advanced analytics. CSV import and export are future feature work.
 

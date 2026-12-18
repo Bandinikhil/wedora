@@ -1,6 +1,6 @@
 # Planned routes
 
-The marketing landing page is implemented at `/`. The remaining paths are planned. App Router group names in parentheses are omitted from URLs.
+The landing page at `/` and email sign-in at `/sign-in` are implemented. Registration at `/sign-in?mode=signup` leads to the same sign-in prompt at `/sign-in?mode=registered` for new and existing addresses. Successful sign-in returns members to the homepage, where they can sign out. Other UI paths are planned. App Router group names in parentheses are omitted from URLs.
 
 | Experience | Planned paths |
 | --- | --- |
@@ -14,13 +14,13 @@ Future access checks must protect workspace pages, including `/rsvp` and `/galle
 
 ## Planned API families
 
-Use `/api/v1` for these future Route Handler families.
+Better Auth handles `/api/v1/auth/[...all]`, including `sign-up/email`, `sign-in/email`, `get-session` and `sign-out`. Use `/api/v1` for these future Route Handler families.
 
-- Auth, weddings and members, and dashboard
+- Weddings and members, and dashboard
 - Events, guests and event attendance, and RSVP summary
 - Tasks, shopping, and expenses and budget summary
 - Vendors and event links, invitations and publishing
 - Photos and signed upload/download URLs, and documents
 - Public wedding, invitation, RSVP, and photo-upload endpoints
 
-The browser paths above are UI proposals. Use the original API Design as the baseline for exact API paths when that document is available. Reconcile auth/session handling and the shared-gallery token API before implementing those endpoints.
+Use the original API Design as the baseline for remaining API paths. Reconcile the shared-gallery token API before implementing those endpoints.

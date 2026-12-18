@@ -22,11 +22,16 @@ Put public API handlers under `src/app/api/v1/`. Keep database access, secrets a
 
 Retain MongoDB Atlas, private Google Cloud Storage, the planned integrations, the V1 product scope, and the existing security model. Revise the system and API designs to reflect the replacement of FastAPI, using the original external paths as the planning baseline.
 
+## Member authentication
+
+Better Auth handles email and password authentication under `/api/v1/auth`. Its MongoDB adapter stores profiles in `users`, password hashes in `accounts` and sessions in `sessions`. The server validates sessions before returning a member identity. Email ownership is unverified at registration. Wedding membership and invitation acceptance require separate authorization. Google OAuth is deferred.
+
+Valid registration requests return the same acknowledgement for new and existing addresses without starting a session. Members sign in separately. Sign-out clears the session cookie only after successful server-side revocation. MongoDB removes expired session records using a TTL index on `sessions.expiresAt`. The public pages can render without personalization during an outage. Private routes must still require a verified session.
+
 ## Open decisions
 
 - Define Manager privileges and how they differ from Member privileges.
 - Decide how category and event budgets are stored.
 - Reconcile expense and vendor notes with the database design.
-- Choose the auth and session strategy around Google OAuth.
 - Define the shared-gallery token API.
 - Confirm the delivery flows for Resend member invitations and mock-only guest messaging.
