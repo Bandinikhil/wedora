@@ -40,7 +40,9 @@ Better Auth handles `/api/v1/auth/[...all]`, including `sign-up/email`, `sign-in
 
 Workspace mutations require a matching Origin. POST and PATCH take up to 16,000 bytes of UTF-8 JSON, including `{}` for actions with no fields. Larger bodies receive HTTP 413 even when streamed. The member and invitation targets are their respective record IDs. Errors have the shape `{error:{code,message}}`. Pages use server services directly for reads, including invitation review.
 
-If wedding creation returns `409 MEMBERSHIP_EXISTS`, onboarding opens the current workspace. Invitation sends share a rolling limit of 15 attempts per wedding per minute. Resending an unexpired link within one minute of sending returns `429 RATE_LIMIT`. After a delivery failure, `502 MAIL_FAILED` includes `error.invitationId` so the Admin can immediately retry the same record through the resend endpoint, subject to the wedding limit.
+If wedding creation returns `409 MEMBERSHIP_EXISTS`, onboarding opens the current workspace. Invitation sends share a rolling limit of 15 attempts per wedding per minute. Resending an unexpired link within one minute of sending returns `429 RATE_LIMIT`. With a resend.dev sender, a test-recipient mismatch returns `400 TEST_RECIPIENT` so the Admin can correct the address. If Resend rejects the test recipient after creation, the server revokes the rejected link. After a transient delivery failure, `502 MAIL_FAILED` includes `error.invitationId` so the Admin can immediately retry the same record through the resend endpoint, subject to the wedding limit. If the link changes during delivery, the server returns `409 INVITATION_CHANGED`.
+
+For a matching, pending invitation, a successful verification email request returns `asOf` and `retryAt` in Unix milliseconds. The invitation page reads the same deadline on reload and after a `429 RATE_LIMIT` response. If the user has already verified their email, the endpoint returns `{verified: true}` and skips delivery.
 
 ### Future API work
 

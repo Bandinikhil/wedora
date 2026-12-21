@@ -11,6 +11,7 @@ export default async function Page({ params }: PageProps<"/events/[eventId]">) {
   if (!event) notFound();
   return (
     <EventDetails
+      key={member._id.toHexString() + "/" + event.id}
       profile={profile}
       role={member.role}
       weddingId={member.wedding_id.toHexString()}

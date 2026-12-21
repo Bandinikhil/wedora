@@ -301,6 +301,7 @@ export function Members({ data, profile, invite }: Props & { invite: boolean }) 
       {state && admin && (
         <MemberDialog
           state={state}
+          testEmailOnly={data.testEmailOnly}
           wedding={data.wedding}
           close={(value) => {
             open(null);

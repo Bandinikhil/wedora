@@ -422,7 +422,7 @@ export function Dashboard({ profile, data }: Props) {
         <Family data={data} open={setMemberAction} />
       </main>
       {admin && memberAction && (
-        <MemberDialog wedding={wedding} state={memberAction} close={close} />
+        <MemberDialog wedding={wedding} testEmailOnly={data.testEmailOnly} state={memberAction} close={close} />
       )}
       {admin && (edit || modal === "edit") && <WeddingEditor wedding={wedding} close={() => close()} />}
       {admin && modal === "event" && (

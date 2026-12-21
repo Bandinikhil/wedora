@@ -6,11 +6,13 @@ import { joinPath, roleSchema } from "@/lib/wedding";
 import { appOrigin, sendVerification, type Identity } from "@/server/auth/service";
 import { conflict, missing, objectId, Problem } from "@/server/common/errors";
 import { workspace } from "@/server/db/workspace";
-import { deliver, localDelivery } from "@/server/integrations/email/service";
+import { weddingEmail } from "@/server/integrations/email/templates";
+import { checkRecipient, deliver, localDelivery, TestRecipientError } from "@/server/integrations/email/service";
 import { authorize, enroll, membership } from "../members/service";
 
 const week = 7 * 86400000;
 const sendsPerMinute = 15;
+const verificationInterval = 60_000;
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 const unavailable = () =>
   new Problem(410, "UNAVAILABLE", "This invitation is invalid, expired or already used.");
@@ -38,6 +40,16 @@ export async function parseLink(user: Identity, body: unknown) {
 
 export async function issue(user: Identity, id: string, body: unknown, resendId?: string) {
   const { wedding_id, user_id } = await authorize(user, id, true);
+  const origin = appOrigin();
+  function validateRecipient(email: string) {
+    if (localDelivery(origin)) return;
+    try {
+      checkRecipient(email);
+    } catch (error) {
+      if (error instanceof TestRecipientError) throw new Problem(400, "TEST_RECIPIENT", error.message);
+      throw error;
+    }
+  }
   const db = await workspace();
   const token = randomBytes(32).toString("base64url");
   const token_hash = hash(token);
@@ -62,6 +74,7 @@ export async function issue(user: Identity, id: string, body: unknown, resendId?
         const filter = { wedding_id, _id: objectId(resendId), status: "pending" as const };
         const row = await db.invitations.findOne(filter, { session });
         if (!row) throw missing();
+        validateRecipient(row.email);
         if (row.delivery !== "failed" && row.expires_at > now && row.updated_at > cutoff) throw wait();
         await db.invitations.updateOne(
           filter,
@@ -71,6 +84,7 @@ export async function issue(user: Identity, id: string, body: unknown, resendId?
         return row;
       }
       const { email, role } = inviteInput.parse(body);
+      validateRecipient(email);
       const profile = await db.users.findOne({ email }, { session });
       if (
         profile &&
@@ -89,22 +103,26 @@ export async function issue(user: Identity, id: string, body: unknown, resendId?
       return { _id: result.insertedId, email };
     }),
   );
-  const origin = appOrigin();
   const filter = { _id: invitation._id, wedding_id, token_hash, status: "pending" as const };
-  let message;
+  async function finishDelivery(delivery: "local" | "queued" | "failed", rejected = false) {
+    // Never apply a provider result to a link that changed during the network request.
+    const result = await db.invitations.updateOne(filter, {
+      $set: { delivery, updated_at: new Date(), ...(rejected && { status: "revoked" as const }) },
+    });
+    if (!result.matchedCount) {
+      throw new Problem(
+        409,
+        "INVITATION_CHANGED",
+        "This invitation changed during delivery. Check Family & members for its current status.",
+      );
+    }
+  }
+  let delivery: "local" | "queued";
   try {
-    message = await deliver(
-      origin,
-      invitation.email,
-      "Your private Wedora invitation",
-      "You’re invited to help plan a wedding. Sign in with this email address to review the invitation within seven days.\n" +
-        origin +
-        "/join/" +
-        token +
-        "\nIf you weren't expecting this, ignore this message.",
-    );
-  } catch {
-    await db.invitations.updateOne(filter, { $set: { delivery: "failed", updated_at: new Date() } });
+    delivery = await deliver(origin, invitation.email, weddingEmail("invitation", origin + "/join/" + token));
+  } catch (error) {
+    await finishDelivery("failed", error instanceof TestRecipientError);
+    if (error instanceof TestRecipientError) throw new Problem(400, "TEST_RECIPIENT", error.message);
     throw new Problem(
       502,
       "MAIL_FAILED",
@@ -112,9 +130,10 @@ export async function issue(user: Identity, id: string, body: unknown, resendId?
       invitation._id.toHexString(),
     );
   }
-  await db.invitations.updateOne(filter, {
-    $set: { delivery: localDelivery(origin) ? "local" : "queued", updated_at: new Date() },
-  });
+  await finishDelivery(delivery);
+  const message = delivery === "local"
+    ? "Saved to the local outbox. No email was sent."
+    : "Invitation queued for " + invitation.email + ". The link expires in 7 days.";
   return { id: invitation._id.toHexString(), message };
 }
 
@@ -151,9 +170,13 @@ function state(
 export async function review(user: Identity, token: string) {
   const row = await findInvitation(token);
   const status = state(user, row);
-  if (!row || !["verify", "valid"].includes(status)) return { status };
+  if (!row) return { status: "invalid" as const };
+  if (status !== "verify" && status !== "valid") return { status };
   if (await membership(user)) return { status: "conflict" as const };
-  if (status !== "valid") return { status };
+  if (status === "verify") {
+    const requested = row.verification_requested_at;
+    return { status, retryAt: requested ? requested.getTime() + verificationInterval : 0, asOf: Date.now() };
+  }
   const db = await workspace();
   const wedding = await db.weddings.findOne({
     _id: row.wedding_id,
@@ -177,17 +200,20 @@ export type Review = Awaited<ReturnType<typeof review>>;
 
 export async function verify(user: Identity, token: string) {
   const row = await findInvitation(token);
-  if (!row || state(user, row) !== "verify") throw unavailable();
+  const status = state(user, row);
+  if (!row || (status !== "verify" && status !== "valid")) throw unavailable();
   if (await membership(user)) throw conflict();
+  if (status === "valid") return { verified: true };
   const { invitations } = await workspace();
   const filter = { wedding_id: row.wedding_id, token_hash: row.token_hash, status: "pending" as const };
   const now = new Date();
   const result = await invitations.updateOne(
     {
       ...filter,
+      expires_at: { $gt: now },
       $or: [
         { verification_requested_at: { $exists: false } },
-        { verification_requested_at: { $lt: new Date(now.getTime() - 60000) } },
+        { verification_requested_at: { $lte: new Date(now.getTime() - verificationInterval) } },
       ],
     },
     { $set: { verification_requested_at: now } },
@@ -203,9 +229,11 @@ export async function verify(user: Identity, token: string) {
     throw mailError();
   }
   return {
+    retryAt: now.getTime() + verificationInterval,
+    asOf: Date.now(),
     message: localDelivery(appOrigin())
       ? "Verification link saved to the local outbox. No email was sent."
-      : "Verification email queued. Check your inbox.",
+      : "Verification email queued. Check your inbox and spam folder. The link expires in 30 minutes.",
   };
 }
 

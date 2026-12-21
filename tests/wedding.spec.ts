@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from "node:crypto";
-import { readdir, readFile, mkdir } from "node:fs/promises";
+import { readdir, readFile, mkdir, writeFile } from "node:fs/promises";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { MongoClient } from "mongodb";
 import { test } from "./fixture";
@@ -352,6 +352,8 @@ test("single-use invitations, recipient checks, expiry, role restrictions and re
     expect((await replacement.action("accept")).status()).toBe(410);
     await page.goto(replacement.link);
     await expect(page.getByText("Invitation unavailable")).toBeVisible();
+    await page.getByRole("link", { name: "Back to home" }).click();
+    await expect(page).toHaveURL("/");
     expect((await invite(email)).status()).toBe(201);
     const declined = await next();
     expect((await declined.action("decline")).status()).toBe(200);
@@ -416,6 +418,97 @@ test("wrong account can switch while preserving the invitation and existing memb
   await expect(page.getByRole("heading", { name: "You already belong to a wedding" })).toBeVisible();
   await page.getByRole("link", { name: "Go to dashboard" }).click();
   await expect(page.getByRole("heading", { name: "Another family" })).toBeVisible();
+});
+
+test("changing admins in another tab discards open wedding and invitation forms", async ({
+  request, page, context, baseURL,
+}) => {
+  const email = await account(request, address(), "Second Admin");
+  const second = client(request, baseURL!);
+  expect((await second("/weddings", { ...wedding, name: "Second wedding", city: "Goa" })).status()).toBe(201);
+  await account(page.request);
+  const first = client(page.request, baseURL!);
+  expect((await first("/weddings", wedding)).status()).toBe(201);
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Edit wedding details" }).click();
+  await page.getByLabel("Wedding city").fill("Private draft");
+  const members = await context.newPage();
+  await members.goto("/settings/members");
+  await members.getByRole("button", { name: "Invite member" }).click();
+  await members.getByLabel("Email address").fill(address());
+
+  // End the session without a browser logout notification, as happens on expiry.
+  expect((await first("/auth/sign-out")).status()).toBe(200);
+  const login = await context.newPage();
+  await login.goto("/sign-in");
+  await login.getByLabel("Email address").fill(email);
+  await login.locator("input[name=password]").fill(password);
+  await login.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(login).toHaveURL("/dashboard");
+  await page.bringToFront();
+  await expect(page.locator("main h1")).toHaveText("Second wedding");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit wedding details" }).click();
+  await expect(page.getByLabel("Wedding city")).toHaveValue("Goa");
+  await members.bringToFront();
+  await expect(members.locator("aside")).toContainText("Second wedding");
+  await expect(members.getByRole("dialog")).toHaveCount(0);
+  await members.getByRole("button", { name: "Invite member" }).click();
+  await expect(members.getByLabel("Email address")).toHaveValue("");
+});
+
+test("Try again fetches restored wedding data on dashboard and onboarding", async ({
+  page, baseURL, mongo,
+}) => {
+  await account(page.request);
+  expect((await client(page.request, baseURL!)("/weddings", wedding)).status()).toBe(201);
+  const dbClient = new MongoClient(mongo.getUri());
+  try {
+    const weddings = dbClient.db("wedora_test").collection("weddings");
+    for (const [path, title] of [
+      ["/dashboard", wedding.name],
+      ["/onboarding?step=created", "Your wedding workspace is ready!"],
+    ]) {
+      await weddings.updateOne({}, { $set: { status: "unavailable" } });
+      await page.goto(path);
+      const retry = page.getByRole("button", { name: "Try again" });
+      await expect(retry).toBeVisible();
+      await weddings.updateOne({}, { $set: { status: "active" } });
+      await retry.click();
+      await expect(page.locator("main h1")).toHaveText(title);
+    }
+  } finally {
+    await dbClient.close();
+  }
+});
+
+test("verification cooldown survives reload, elapsed time and a competing request", async ({
+  page, request, baseURL,
+}) => {
+  await account(request);
+  const owner = client(request, baseURL!);
+  const { id } = await (await owner("/weddings", wedding)).json();
+  const email = await account(page.request);
+  expect((await owner("/weddings/" + id + "/members/invite", { email, role: "member" })).status()).toBe(201);
+  const link = await latestLink(email);
+  await page.clock.install();
+  await page.goto(link);
+  const verify = "/member-invitations/" + link.split("/").at(-1) + "/verify";
+  const recipient = client(page.request, baseURL!);
+  expect((await recipient(verify)).status()).toBe(200);
+  const limited = page.waitForResponse((r) => r.url().endsWith(verify));
+  await page.getByRole("button", { name: "Send verification email" }).click();
+  expect((await limited).status()).toBe(429);
+  const countdown = page.getByRole("button", { name: /Resend in/ });
+  await expect(countdown).toBeDisabled();
+  await expect(page.locator("main [role=alert]")).toHaveCount(0);
+  await page.reload();
+  await expect(countdown).toBeDisabled();
+  await page.clock.fastForward(180_000);
+  await expect(page.getByRole("button", { name: "Resend verification email" })).toBeEnabled();
+  await page.request.get(await latestLink(email, "Verify"));
+  await page.getByRole("button", { name: "Resend verification email" }).click();
+  await expect(page.getByRole("button", { name: "Accept invitation" })).toBeVisible();
 });
 
 test.describe("mail unavailable", () => {
@@ -640,4 +733,114 @@ test("workspace JSON limit applies to declared and streamed UTF-8 bytes", async 
   expect((await fetch(url, streamed)).status).toBe(413);
   expect((await fetch(url, { method: "POST", headers, body: "{" })).status).toBe(400);
   expect((await fetch(url, { method: "POST", headers, body: raw.padEnd(16000) })).status).toBe(201);
+});
+
+test.describe("Resend test sender", () => {
+  test.use({ localMail: false, mockEmail: true });
+
+  test("invitation and verification email buttons lead to the correct private workspace", async ({
+    page, request, baseURL,
+  }, testInfo) => {
+    const file = testInfo.outputPath("resend.jsonl");
+    await mkdir(testInfo.outputDir, { recursive: true });
+    const email = address();
+    await account(request);
+    const owner = client(request, baseURL!);
+    const { id } = await (await owner("/weddings", wedding)).json();
+    const path = "/weddings/" + id + "/members";
+    const invitation = await owner(path + "/invite", { email, role: "member" });
+    expect(invitation.status()).toBe(201);
+    expect((await invitation.json()).message).toContain("queued for " + email);
+    const [pending] = (await (await request.get(api + path)).json()).invitations;
+    expect(pending.delivery).toBe("queued");
+
+    async function emailLink(index: number, action: string) {
+      const mail = JSON.parse((await readFile(file, "utf8")).trim().split("\n")[index]);
+      expect(mail.to).toEqual([email]);
+      expect(mail.from).toBe("Wedora <onboarding@resend.dev>");
+      expect(mail.html).toContain(">" + action + "</a>");
+      const link = mail.text.match(/http[^\s]+/)[0];
+      expect(mail.html).toContain('href="' + link.replaceAll("&", "&amp;") + '"');
+      expect(new URL(link).origin).toBe(baseURL);
+      return link;
+    }
+    await account(page.request, email);
+    await page.goto(await emailLink(0, "View invitation"));
+    await page.getByRole("button", { name: "Send verification email" }).click();
+    await expect(page.getByRole("status")).toContainText("Verification email queued");
+    await expect(page.getByRole("button", { name: /Resend in/ })).toBeDisabled();
+    const verification = await page.context().newPage();
+    await verification.goto(await emailLink(1, "Verify email"));
+    await expect(verification.getByRole("button", { name: "Accept invitation" })).toBeVisible();
+    await verification.close();
+    await page.bringToFront();
+    // Headless browser contexts can keep both tabs focused.
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(page.getByRole("button", { name: "Accept invitation" })).toBeVisible();
+    await page.getByRole("button", { name: "Accept invitation" }).click();
+    await expect(page).toHaveURL("/dashboard");
+    await expect(page.getByRole("heading", { name: wedding.name })).toBeVisible();
+  });
+
+  test("revocation during delivery prevents a stale send confirmation", async ({ request, baseURL }, info) => {
+    await mkdir(info.outputDir, { recursive: true });
+    await account(request);
+    const owner = client(request, baseURL!);
+    const { id } = await (await owner("/weddings", wedding)).json();
+    const path = "/weddings/" + id + "/members";
+    const sending = owner(path + "/invite", { email: "delayed@example.com", role: "member" });
+    const rows = async () => (await (await request.get(api + path)).json()).invitations;
+    await expect.poll(async () => (await rows())[0]?.delivery).toBe("processing");
+    const [pending] = await rows();
+    expect((await owner(path + "/invitations/" + pending.id, {}, "DELETE")).status()).toBe(200);
+    await writeFile(info.outputPath("resend.jsonl.release"), "");
+    const response = await sending;
+    expect(response.status()).toBe(409);
+    expect((await response.json()).error.code).toBe("INVITATION_CHANGED");
+    expect(await rows()).toEqual([]);
+  });
+
+  test.describe("configured test recipient", () => {
+    test.use({ testRecipient: "allowed@example.com" });
+
+    test("blocks typos before reserving an invitation or exposing the configured address", async ({
+      request, baseURL,
+    }) => {
+      await account(request);
+      const owner = client(request, baseURL!);
+      const { id } = await (await owner("/weddings", wedding)).json();
+      const path = "/weddings/" + id + "/members";
+      const wrong = await owner(path + "/invite", { email: "typo@example.com", role: "member" });
+      expect(wrong.status()).toBe(400);
+      expect(await wrong.text()).not.toContain("allowed@example.com");
+      expect((await (await request.get(api + path)).json()).invitations).toEqual([]);
+    });
+  });
+
+  test("corrects rejected recipients and keeps transient failures retryable", async ({ page, baseURL }, info) => {
+    await mkdir(info.outputDir, { recursive: true });
+    await account(page.request);
+    const owner = client(page.request, baseURL!);
+    const { id } = await (await owner("/weddings", wedding)).json();
+    await page.goto("/settings/members?invite=1");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Resend test mode");
+    await dialog.getByLabel("Email address").fill("blocked@example.com");
+    await dialog.getByRole("button", { name: "Send invitation" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("address registered with Resend");
+    await expect(dialog).not.toContainText("private@example.com");
+    await expect(dialog.getByLabel("Email address")).toBeEditable();
+    const path = "/weddings/" + id + "/members";
+    await dialog.getByLabel("Email address").fill("corrected@example.com");
+    await dialog.getByRole("button", { name: "Send invitation" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Pending invitations (1)")).toBeVisible();
+    const malformed = await owner(path + "/invite", { email: "invalid@example.com", role: "manager" });
+    expect(malformed.status()).toBe(502);
+    const rows = (await (await page.request.get(api + path)).json()).invitations;
+    expect(rows).toEqual([
+      expect.objectContaining({ email: "invalid@example.com", delivery: "failed" }),
+      expect.objectContaining({ email: "corrected@example.com", delivery: "queued" }),
+    ]);
+  });
 });

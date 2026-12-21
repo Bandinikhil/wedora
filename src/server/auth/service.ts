@@ -6,6 +6,7 @@ import { deleteSessionCookie, getSessionCookie } from "better-auth/cookies";
 import { betterAuth } from "better-auth/minimal";
 import { type Collection, MongoClient, MongoServerError } from "mongodb";
 import { deliver } from "@/server/integrations/email/service";
+import { weddingEmail } from "@/server/integrations/email/templates";
 import { headers } from "next/headers";
 
 class AuthConfigurationError extends Error {}
@@ -109,14 +110,7 @@ async function createAuth() {
         sendOnSignUp: false,
         expiresIn: 1800,
         async sendVerificationEmail({ user, url }) {
-          await deliver(
-            baseURL,
-            user.email,
-            "Verify your Wedora email",
-            "Verify your email to review your invitation. Open this link within 30 minutes:\n" +
-              url +
-              "\nIf you did not request this email, ignore it.",
-          );
+          await deliver(baseURL, user.email, weddingEmail("verification", url));
         },
       },
       user: {

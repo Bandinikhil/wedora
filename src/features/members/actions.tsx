@@ -35,17 +35,24 @@ const actions = {
 
 export function MemberDialog({
   state,
+  testEmailOnly,
   wedding,
   close,
 }: {
   state: MemberAction;
+  testEmailOnly: boolean;
   wedding: DashboardData["wedding"];
   close: (message?: string) => void;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [retry, setRetry] = useState<{ id: string; email: string } | null>(null);
+  const [stale, setStale] = useState(false);
   const { error, pending, run } = useRequest(({ code, invitationId }) => {
+    if (code === "INVITATION_CHANGED" || (code === "TEST_RECIPIENT" && state.action === "resend")) {
+      setStale(true);
+    }
+    if (code === "TEST_RECIPIENT") setRetry(null);
     if (code === "MAIL_FAILED" && invitationId && state.action === "invite") {
       setRetry({ id: invitationId, email });
     }
@@ -92,6 +99,12 @@ export function MemberDialog({
           if (result) close(result.message);
         }}
       >
+        {testEmailOnly && (action === "invite" || action === "resend") && (
+          <p id="test-email-hint" className="mb-4 rounded-control bg-warning-container p-3 text-body-sm text-warning">
+            <strong>Resend test mode.</strong> Only the email address registered with Resend can receive
+            invitations. Use a different Wedora account as the wedding Admin.
+          </p>
+        )}
         {action === "invite" && !retry && (
           <label className="mb-5 block text-label-lg">
             Email address{" "}
@@ -100,6 +113,7 @@ export function MemberDialog({
             </span>
             <input
               type="email"
+              aria-describedby={testEmailOnly ? "test-email-hint" : undefined}
               name="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -142,15 +156,17 @@ export function MemberDialog({
         <Feedback error={error} />
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-outline pt-3 sm:flex sm:justify-end">
           <Button variant="secondary" className={secondary} disabled={pending} onClick={() => close()}>
-            Cancel
+            {stale ? "Close" : "Cancel"}
           </Button>
           <Button
             type="submit"
             variant={destructive ? "destructive" : "primary"}
             className="max-sm:!px-2"
-            disabled={pending}
+            disabled={pending || stale}
           >
-            {pending ? "Please wait…" : retry ? "Retry delivery" : submit}
+            {pending
+              ? action === "invite" || action === "resend" ? "Sending…" : "Please wait…"
+              : retry ? "Retry delivery" : submit}
           </Button>
         </div>
       </form>

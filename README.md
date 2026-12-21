@@ -35,15 +35,19 @@ npm start
 
 ## Local wedding review
 
-With dependencies installed, run `npm run review` and open [127.0.0.1:3100](http://127.0.0.1:3100). This builds the application, starts a disposable local MongoDB replica set and overrides database, auth and mail settings. The first run may download MongoDB. Use synthetic addresses. Stopping the process with Ctrl+C discards the review database.
+With dependencies installed, run `npm run review` and open [127.0.0.1:3100](http://127.0.0.1:3100). The review server uses a disposable MongoDB replica set and its own auth secret. It loads your email settings and can send real email. The first run may download MongoDB. Stopping the process discards the review database and invalidates its links.
+
+For Resend testing, put `RESEND_API_KEY`, `RESEND_FROM_EMAIL=onboarding@resend.dev` and `WEDORA_LOCAL_MAIL=false` in `.env`. This [test sender](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) only reaches the address registered with Resend. Optionally set `RESEND_TEST_RECIPIENT` to that address to catch mistakes before saving invitations. Use another address for the wedding Admin. Restart after changing settings.
 
 1. Register, then sign in. Choose **Create a wedding**, enter both names, pick a date or mark it undecided, and choose celebrations. Try adding a custom event.
 2. Open the dashboard. Edit details, add a celebration and open its card. Reload to check persistence.
-3. Under **Family & members**, invite a second address. Read the newest JSON file in `.next/local-mail/`. Open its invitation URL in a private browser window. Register and sign in there with the second address.
-4. Request verification and open the newest verification URL in that same window. Accept the invitation. Check both workspaces, change the role as Admin and remove the collaborator. Try a fresh invitation to test decline, resend or revoke.
+3. Under **Family & members**, invite your Resend account address. Open **View invitation** from the email in a private window on the computer running Wedora. Register and sign in there with the invited address.
+4. Request verification and open **Verify email** in the same private window. Accept the invitation. Check both workspaces, change the role as Admin and remove the collaborator. Try a fresh invitation to test decline, resend or revoke.
 5. To test pasted links, sign in with an unassigned account and choose **Join a wedding**. Paste the entire URL from its invitation.
 
-For regular development, use a development replica set or Atlas database and the settings in [the environment template](.env.example). Set `WEDORA_LOCAL_MAIL=true` for a loopback-only file outbox. In development, a missing API key on loopback also selects local delivery. Messages contain sensitive links. Keep the directory private. Rebuilding clears the outbox, so read messages before running builds or test suites. For real delivery, leave local mail disabled and configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL` with an authorized sender. A queued message still requires provider delivery.
+For offline review, run `npm run review -- --local-mail` and use synthetic accounts. Open the links from the newest JSON files in `.next/local-mail/` instead of checking an inbox. These files contain sensitive links and builds clear them. Automated tests always override real credentials.
+
+For `npm run dev`, configure the database and auth settings in [the environment template](.env.example). File delivery requires explicit `WEDORA_LOCAL_MAIL=true` on loopback. Missing Resend credentials otherwise produce a delivery error. For production, use a verified sender, set `APP_URL` to the public HTTPS origin, and disable local mail. A queued message means Resend accepted the request. Delivery can be checked in Resend.
 
 [Workspace implementation notes](docs/WEDDING_WORKSPACE.md) include access rules, indexes, design decisions and test coverage.
 

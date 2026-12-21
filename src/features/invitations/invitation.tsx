@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 import { Badge, Feedback, heading, Icon, panel, secondary, Top } from "@/features/weddings/shared";
@@ -33,6 +34,41 @@ const states = {
   declined: ["mail", "Invitation declined", "Ask the Admin for a new invitation if you change your mind."],
 };
 
+type VerificationTiming = { retryAt: number; asOf: number };
+
+function VerificationButton({
+  timing,
+  pending,
+  send,
+}: {
+  timing: VerificationTiming;
+  pending: boolean;
+  send: () => void;
+}) {
+  const waitMs = Math.max(0, timing.retryAt - timing.asOf);
+  const [seconds, setSeconds] = useState(Math.ceil(waitMs / 1000));
+  useEffect(() => {
+    if (!waitMs) return;
+    // Anchor the server's remaining time to the device clock, even if the clocks differ.
+    const deadline = Date.now() + waitMs;
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSeconds(remaining);
+      if (!remaining) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [waitMs]);
+  return (
+    <Button disabled={pending || seconds > 0} onClick={send}>
+      {pending
+        ? "Sending…"
+        : seconds
+          ? "Resend in " + seconds + "s"
+          : timing.retryAt ? "Resend verification email" : "Send verification email"}
+    </Button>
+  );
+}
+
 export function Invitation({
   profile,
   token,
@@ -44,8 +80,28 @@ export function Invitation({
   result: Review;
   verificationError: boolean;
 }) {
-  const { run, pending, error } = useRequest();
+  const router = useRouter();
+  const { status, details } = result;
+  const { run, pending, error } = useRequest(({ code }) => {
+    if (code === "RATE_LIMIT" || code === "UNAVAILABLE" || code === "MEMBERSHIP_EXISTS") router.refresh();
+    // Use the refreshed countdown instead of leaving a fixed wait message after it ends.
+    if (code === "RATE_LIMIT") return "";
+  });
   const [message, setMessage] = useState("");
+  const [sent, setSent] = useState<VerificationTiming | null>(null);
+  const timing = status === "verify" ? (sent && sent.asOf > result.asOf ? sent : result) : null;
+  useEffect(() => {
+    if (status !== "verify") return;
+    const refresh = () => {
+      if (!document.hidden) router.refresh();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [router, status]);
   const change = (
     <SignOutButton
       label="Switch account"
@@ -53,7 +109,7 @@ export function Invitation({
       destination={"/sign-in?next=" + encodeURIComponent("/join/" + token)}
     />
   );
-  const { status, details } = result;
+  const dashboard = status === "accepted" || status === "conflict";
   const [icon, title, description] = states[status === "valid" ? "invalid" : status];
   async function respond(action: string) {
     setMessage("");
@@ -61,7 +117,11 @@ export function Invitation({
     if (!response) return;
     if (action === "accept") location.replace("/dashboard");
     else if (action === "decline") location.reload();
-    else setMessage(response.message ?? "");
+    else if (response.verified) router.refresh();
+    else if (response.retryAt && response.asOf) {
+      setMessage(response.message ?? "");
+      setSent({ retryAt: response.retryAt, asOf: response.asOf });
+    }
   }
   return (
     <div className="flex min-h-dvh flex-col wrap-anywhere">
@@ -126,16 +186,17 @@ export function Invitation({
               {(status === "verify" || status === "wrong") && (
                 <p className="mb-4">Signed in as {profile.email}</p>
               )}
-              {status === "verify" ? (
+              {timing ? (
                 <>
-                  {verificationError && <Feedback error="The verification link has expired or is invalid." />}
-                  <Button disabled={pending} onClick={() => respond("verify")}>
-                    {pending
-                      ? "Requesting…"
-                      : message
-                        ? "Resend verification email"
-                        : "Send verification email"}
-                  </Button>
+                  {verificationError && !message && (
+                    <Feedback error="The verification link has expired or is invalid." />
+                  )}
+                  <VerificationButton
+                    key={timing.retryAt > timing.asOf ? timing.asOf : 0}
+                    timing={timing}
+                    pending={pending}
+                    send={() => respond("verify")}
+                  />
                   {message && (
                     <p role="status" className="mt-4 text-primary">
                       {message}
@@ -143,8 +204,8 @@ export function Invitation({
                   )}
                 </>
               ) : (
-                <ButtonLink href="/dashboard">
-                  {status === "accepted" || status === "conflict" ? "Go to dashboard" : "Back to home"}
+                <ButtonLink href={dashboard ? "/dashboard" : "/"}>
+                  {dashboard ? "Go to dashboard" : "Back to home"}
                 </ButtonLink>
               )}
             </>

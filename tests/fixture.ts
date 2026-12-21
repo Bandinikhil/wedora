@@ -7,7 +7,15 @@ import { expect, test as base } from "@playwright/test";
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 
 // Each test gets a fresh auth singleton, rate limiter and database. Never use .env's Atlas URI.
-export const test = base.extend<{ mongo: MongoMemoryReplSet; appOrigin: string | null; localMail: boolean }>({
+export const test = base.extend<{
+  mongo: MongoMemoryReplSet;
+  appOrigin: string | null;
+  localMail: boolean;
+  mockEmail: boolean;
+  testRecipient: string;
+}>({
+  testRecipient: ["", { option: true }],
+  mockEmail: [false, { option: true }],
   localMail: [true, { option: true }],
   appOrigin: [null, { option: true }],
   mongo: [
@@ -21,7 +29,7 @@ export const test = base.extend<{ mongo: MongoMemoryReplSet; appOrigin: string |
     },
     { timeout: 120_000 },
   ],
-  baseURL: async ({ mongo, appOrigin, localMail }, use) => {
+  baseURL: async ({ mongo, appOrigin, localMail, mockEmail, testRecipient }, use, testInfo) => {
     const host = "127.0.0.1";
     const listener = createServer().listen(0, host);
     await once(listener, "listening");
@@ -33,14 +41,17 @@ export const test = base.extend<{ mongo: MongoMemoryReplSet; appOrigin: string |
       require.resolve("next/dist/bin/next"),
       ["start", "--hostname", host, "--port", String(address.port)],
       {
+        ...(mockEmail ? { execArgv: ["--import", "./tests/resend-mock.mjs"] } : {}),
         env: {
           ...process.env,
           NODE_ENV: "production",
           APP_URL: appOrigin ?? origin,
           AUTH_SECRET: randomBytes(32).toString("hex"),
           WEDORA_LOCAL_MAIL: String(localMail),
-          RESEND_API_KEY: "",
-          RESEND_FROM_EMAIL: "",
+          RESEND_API_KEY: mockEmail ? "re_test_only" : "",
+          RESEND_FROM_EMAIL: mockEmail ? "Wedora <onboarding@resend.dev>" : "",
+          RESEND_TEST_RECIPIENT: testRecipient,
+          ...(mockEmail ? { MOCK_EMAIL_FILE: testInfo.outputPath("resend.jsonl") } : {}),
           MONGODB_URI: mongo.getUri(),
           MONGODB_DB_NAME: "wedora_test",
         },

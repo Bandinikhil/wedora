@@ -18,5 +18,6 @@ export const workspaceMember = cache(async () => {
 });
 export const workspacePage = cache(async () => {
   const { profile, member } = await workspaceMember();
-  return { profile, data: await readDashboard(member) };
+  // A membership identifies both the account and the wedding, including a new enrollment.
+  return { membershipId: member._id.toHexString(), profile, data: await readDashboard(member) };
 });
