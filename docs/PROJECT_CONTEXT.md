@@ -10,13 +10,13 @@ Wedora brings Indian wedding planning into a shared family workspace for events,
 
 ## Product rules
 
-- A member account belongs to one wedding in V1. Multiple members collaborate in that wedding. The Admin owns it. Manager and Member roles are planned, with their exact privileges still open.
-- Default events are Haldi, Mehndi, Sangeet, Wedding and Reception. Custom events are planned.
+- A member account belongs to one wedding in V1. Multiple members collaborate in that wedding. The Admin owns it. Manager and Member can currently read wedding details, celebrations and active membership. Broader privileges remain open.
+- Default events are Haldi, Mehndi, Sangeet, Wedding and Reception. Admins can add custom celebrations.
 - Each wedding has one central guest list. Event attendance and RSVP are recorded as separate event-specific relationships. Guests do not have member accounts.
 - Tasks, shopping, expenses, documents, photos and vendors can reference events where supported. A vendor can serve multiple events. Budget belongs to expenses, photo uploads belong to gallery, and live-stream links belong to events and the public website.
 - Each wedding gets a public site that exposes permitted published content. The gallery is private by default. Scoped links or QR codes support guest access where permitted.
 
-## Planned services
+## Services
 
 Better Auth supports email and password sign-in with MongoDB Atlas. Google OAuth is deferred. Google Places and Maps support vendor discovery. MongoDB Atlas stores application records and metadata. Private Google Cloud Storage holds media and documents accessed through signed URLs. Resend handles member invitations, and guest email, WhatsApp and SMS sending stays mocked in V1. Events can reference YouTube Live URLs.
 
@@ -26,4 +26,4 @@ V1 excludes AI assistance, vendor marketplace/payments, guest accounts, custom s
 
 The Phase 0 brief describes earlier plans for Next.js and a separate Python/FastAPI service. The scaffold adopts one Next.js App Router application with server-only TypeScript modules. API and system design reconciliation is tracked in [ADR 0001](adr/0001-full-stack-nextjs.md).
 
-The intended UI uses elegant pastels and a quiet, premium aesthetic with responsive layouts and accessible interactions. Use the existing Stitch design as the UI reference when it is available. The separate PRD, System Design, API Design, Database Design and Stitch specification were absent from this workspace at bootstrap. This file summarizes the supplied Phase 0 brief.
+The intended UI uses elegant pastels and a quiet, premium aesthetic with responsive layouts and accessible interactions. Use the existing Stitch design as the UI reference when it is available. The historical PDFs remain design inputs. [Workspace notes](WEDDING_WORKSPACE.md) document the implemented scope and decisions for Stitch screens 02 through 07A.

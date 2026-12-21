@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { returnPath } from "@/lib/wedding";
 import { redirect } from "next/navigation";
 import { SessionSync } from "@/features/auth/session-sync";
 import { SignInPage } from "@/features/auth/sign-in-page";
@@ -10,12 +11,13 @@ export const metadata: Metadata = {
 
 export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
   const { user, unavailable } = await getPublicSession();
-  if (user) redirect("/");
-  const { mode } = await searchParams;
+  const { mode, next } = await searchParams;
+  const destination = returnPath(next);
+  if (user) redirect(destination);
   return (
     <>
       <SessionSync unavailable={unavailable} />
-      <SignInPage signingUp={mode === "signup"} registered={mode === "registered"} />
+      <SignInPage destination={destination} signingUp={mode === "signup"} registered={mode === "registered"} />
     </>
   );
 }

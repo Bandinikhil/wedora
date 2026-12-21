@@ -4,7 +4,7 @@ Plan together. Celebrate beautifully.
 
 Wedora, formerly Make My Marriage, is a collaborative platform for Indian weddings. It helps families plan events, manage guests, track expenses, coordinate vendors, and share wedding memories.
 
-The homepage supports email and password registration, sign-in and sign-out through Better Auth and MongoDB Atlas.
+Members can create a wedding, schedule celebrations and invite family by email. Better Auth handles email and password registration, sign-in, verification and sign-out. MongoDB stores the private workspace.
 
 ## Local development
 
@@ -26,21 +26,40 @@ MongoDB must support transactions and allow the application to create indexes. A
 npm run lint
 npm run typecheck
 npm run test:auth
+npm run test:wedding
 npm run build
 npm start
 ```
 
-`npm start` serves the production build after `npm run build`. The auth tests build the app and use disposable local MongoDB replica sets with synthetic accounts. The first run downloads a MongoDB binary. Tests use installed Chrome by default. To use Playwright Chromium, run `npx playwright install chromium` and `PLAYWRIGHT_CHANNEL=chromium npm run test:auth`.
+`npm start` serves the production build after `npm run build`. Both test suites build the app and use disposable local MongoDB replica sets with synthetic accounts. The first run downloads a MongoDB binary. Tests use installed Chrome by default. To use Playwright Chromium, run `npx playwright install chromium` and `PLAYWRIGHT_CHANNEL=chromium npm run test:auth`.
+
+## Local wedding review
+
+With dependencies installed, run `npm run review` and open [127.0.0.1:3100](http://127.0.0.1:3100). The review server uses a disposable MongoDB replica set and its own auth secret. It loads your email settings and can send real email. The first run may download MongoDB. Stopping the process discards the review database and invalidates its links.
+
+For Resend testing, put `RESEND_API_KEY`, `RESEND_FROM_EMAIL=onboarding@resend.dev` and `WEDORA_LOCAL_MAIL=false` in `.env`. This [test sender](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) only reaches the address registered with Resend. Optionally set `RESEND_TEST_RECIPIENT` to that address to catch mistakes before saving invitations. Use another address for the wedding Admin. Restart after changing settings.
+
+1. Register, then sign in. Choose **Create a wedding**, enter both names, pick a date or mark it undecided, and choose celebrations. Try adding a custom event.
+2. Open the dashboard. Edit details, add a celebration and open its card. Reload to check persistence.
+3. Under **Family & members**, invite your Resend account address. Open **View invitation** from the email in a private window on the computer running Wedora. Register and sign in there with the invited address.
+4. Request verification and open **Verify email** in the same private window. Accept the invitation. Check both workspaces, change the role as Admin and remove the collaborator. Try a fresh invitation to test decline, resend or revoke.
+5. To test pasted links, sign in with an unassigned account and choose **Join a wedding**. Paste the entire URL from its invitation.
+
+For offline review, run `npm run review -- --local-mail` and use synthetic accounts. Open the links from the newest JSON files in `.next/local-mail/` instead of checking an inbox. These files contain sensitive links and builds clear them. Automated tests always override real credentials.
+
+For `npm run dev`, configure the database and auth settings in [the environment template](.env.example). File delivery requires explicit `WEDORA_LOCAL_MAIL=true` on loopback. Missing Resend credentials otherwise produce a delivery error. For production, use a verified sender, set `APP_URL` to the public HTTPS origin, and disable local mail. A queued message means Resend accepted the request. Delivery can be checked in Resend.
+
+[Workspace implementation notes](docs/WEDDING_WORKSPACE.md) include access rules, indexes, design decisions and test coverage.
 
 ## Repository layout
 
-The frontend and future backend share one full-stack Next.js App Router application and one npm package. The scaffold uses strict TypeScript, the `@/*` alias for `src/`, Tailwind CSS 4 through PostCSS, and ESLint 10 with Next.js Core Web Vitals, React Hooks, and TypeScript rules. The dev and build scripts use Next.js in Webpack mode.
+The frontend and backend share one full-stack Next.js App Router application and one npm package. The scaffold uses strict TypeScript, the `@/*` alias for `src/`, Tailwind CSS 4 through PostCSS, and ESLint 10 with Next.js Core Web Vitals, React Hooks, and TypeScript rules. The dev and build scripts use Next.js in Webpack mode.
 
 | Path | Purpose |
 | --- | --- |
-| `src/app/` | Starter page, future UI route groups and `/api/v1` route handlers |
+| `src/app/` | UI route groups and `/api/v1` route handlers |
 | `src/components/`, `src/features/` | Shared UI and feature-specific UI modules |
-| `src/server/` | Future server-only services, repositories and integrations |
+| `src/server/` | Server-only services, repositories and integrations |
 | `src/config/`, `src/hooks/`, `src/lib/`, `src/types/` | Shared non-secret configuration, reusable client hooks, environment-agnostic utilities and contracts |
 | `public/` | Future static image and icon assets |
 | `docs/` | Product context, route planning and architecture decisions |

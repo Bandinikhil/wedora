@@ -4,13 +4,16 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { deleteSessionCookie, getSessionCookie } from "better-auth/cookies";
 import { betterAuth } from "better-auth/minimal";
-import { MongoClient } from "mongodb";
+import { type Collection, MongoClient, MongoServerError } from "mongodb";
+import { deliver } from "@/server/integrations/email/service";
+import { weddingEmail } from "@/server/integrations/email/templates";
 import { headers } from "next/headers";
 
 class AuthConfigurationError extends Error {}
 
-function appOrigin() {
-  const value = process.env.APP_URL || (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "");
+export function appOrigin() {
+  const value =
+    process.env.APP_URL || (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "");
   const url = URL.parse(value);
   if (!url || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
     throw new AuthConfigurationError("Set APP_URL to the public site origin.");
@@ -26,7 +29,10 @@ function appOrigin() {
 function validatedName(value: unknown) {
   const name = typeof value === "string" ? value.trim() : "";
   if (!name || name.length > 100) {
-    throw new APIError("BAD_REQUEST", { code: "INVALID_NAME", message: "Enter a name of up to 100 characters." });
+    throw new APIError("BAD_REQUEST", {
+      code: "INVALID_NAME",
+      message: "Enter a name of up to 100 characters.",
+    });
   }
   return name;
 }
@@ -56,6 +62,31 @@ const beforeAuth = createAuthMiddleware(async (ctx) => {
   }
 });
 
+async function ensureAuthIndex(
+  collection: Collection,
+  field: "email" | "expiresAt",
+  options: { unique: true } | { expireAfterSeconds: 0 },
+) {
+  const key = { [field]: 1 };
+  try {
+    await collection.createIndex(key, options);
+  } catch (error) {
+    if (!(error instanceof MongoServerError) || error.code !== 85) throw error;
+
+    // IndexOptionsConflict also occurs for an equivalent index with a custom name.
+    // Retry with that name so MongoDB still enforces the full index specification.
+    const existing = (await collection.indexes()).find(
+      (index) =>
+        index.key[field] === 1 &&
+        Object.keys(index.key).length === 1 &&
+        index.name !== `${field}_1` &&
+        ("unique" in options ? index.unique === true : index.expireAfterSeconds === 0),
+    );
+    if (!existing?.name) throw error;
+    await collection.createIndex(key, { ...options, name: existing.name });
+  }
+}
+
 async function createAuth() {
   const { MONGODB_URI, MONGODB_DB_NAME, AUTH_SECRET } = process.env;
   if (!MONGODB_URI || !MONGODB_DB_NAME || !AUTH_SECRET) {
@@ -66,14 +97,22 @@ async function createAuth() {
   try {
     await client.connect();
     const db = client.db(MONGODB_DB_NAME);
-    await db.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-
+    await ensureAuthIndex(db.collection("sessions"), "expiresAt", { expireAfterSeconds: 0 });
+    await ensureAuthIndex(db.collection("users"), "email", { unique: true });
     const auth = betterAuth({
       baseURL,
       basePath: "/api/v1/auth",
       secret: AUTH_SECRET,
       database: mongodbAdapter(db, { client, usePlural: true }),
       emailAndPassword: { enabled: true, minPasswordLength: 12, autoSignIn: false },
+      disabledPaths: ["/send-verification-email"],
+      emailVerification: {
+        sendOnSignUp: false,
+        expiresIn: 1800,
+        async sendVerificationEmail({ user, url }) {
+          await deliver(baseURL, user.email, weddingEmail("verification", url));
+        },
+      },
       user: {
         fields: {
           emailVerified: "email_verified",
@@ -93,7 +132,7 @@ async function createAuth() {
       },
     });
     await auth.$context;
-    return auth;
+    return { auth, db, client };
   } catch (error) {
     await client.close();
     throw error;
@@ -105,12 +144,17 @@ const authGlobal = globalThis as typeof globalThis & {
   wedoraAuthReady?: ReturnType<typeof createAuth>;
 };
 
-function getAuth() {
+function getConnection() {
   return (authGlobal.wedoraAuthReady ??= createAuth().catch((error: unknown) => {
     delete authGlobal.wedoraAuthReady;
-    const reason = error instanceof AuthConfigurationError
-      ? error.message
-      : error instanceof Error ? error.name : "unknown error";
+    const reason =
+      error instanceof AuthConfigurationError
+        ? error.message
+        : error instanceof MongoServerError
+          ? `${error.name} (${error.codeName ?? "unknown"}, code ${error.code})`
+          : error instanceof Error
+            ? error.name
+            : "unknown error";
     console.error("Wedora auth initialization failed", reason);
     throw error;
   }));
@@ -126,6 +170,31 @@ export async function handleAuthRequest(request: Request) {
   }
   return auth.handler(request);
 }
+
+export async function getDatabase() {
+  const { db, client } = await getConnection();
+  return { db, client };
+}
+
+async function getAuth() {
+  return (await getConnection()).auth;
+}
+
+export async function sendVerification(email: string, callbackURL: string) {
+  const auth = await getAuth();
+  await auth.api.sendVerificationEmail({ headers: await headers(), body: { email, callbackURL } });
+}
+
+export async function identity() {
+  const requestHeaders = await headers();
+  if (!getSessionCookie(requestHeaders)) return null;
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: requestHeaders, query: { disableRefresh: true } });
+  if (!session) return null;
+  const { id, name, email, emailVerified } = session.user;
+  return { id, name, email, emailVerified };
+}
+export type Identity = NonNullable<Awaited<ReturnType<typeof identity>>>;
 
 // Optional personalization only. Private routes must require a verified session.
 export async function getPublicSession() {
