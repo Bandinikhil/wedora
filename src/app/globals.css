@@ -1,22 +1,23 @@
 @import "tailwindcss";
 
-/* Quiet Celebration, from the Wedora Stitch project. */
+/* Vivahly · sage and champagne */
 @theme {
-  --color-canvas: #faf8f4;
+  --color-canvas: #fbfaf5;
   --color-surface: #fff;
-  --color-warm-surface: #f3eee7;
-  --color-on-surface: #292d29;
-  --color-on-surface-muted: #626861;
-  --color-outline: #dedad3;
-  --color-control-border: #83877e;
+  --color-warm-surface: #f7f1e5;
+  --color-on-surface: #23372e;
+  --color-on-surface-muted: #586860;
+  --color-outline: #dedcd0;
+  --color-control-border: #7b887f;
 
-  --color-primary: #486452;
-  --color-primary-hover: #384f40;
+  --color-primary: #456b58;
+  --color-primary-hover: #385c4d;
   --color-on-primary: #fff;
-  --color-sage-tint: #e3ebe2;
+  --color-sage-tint: #e1ede3;
   --color-rose-tint: #f1e2e4;
   --color-lavender-mist: #ece8f0;
-  --color-champagne: #ede3d2;
+  --color-champagne: #f6e7c9;
+  --color-champagne-gold: #d4ad66;
   --color-warning: #79571f;
   --color-warning-container: #fbf4e6;
   --color-error: #963f42;

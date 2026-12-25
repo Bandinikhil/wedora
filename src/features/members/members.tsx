@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Logo } from "@/features/brand/logo";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { DashboardData } from "@/server/modules/dashboard/service";
@@ -252,8 +253,9 @@ export function Members({ data, profile, invite }: Props & { invite: boolean }) 
           >
             <Icon name="menu" size={21} />
           </button>
-          <Link href="/dashboard" className="focus-ring font-display text-headline-md">
-            Wedora<p className="font-sans text-label-md text-on-surface-muted">Settings · Members</p>
+          <Link href="/dashboard" className="focus-ring grid gap-0.5 rounded-control">
+            <Logo small />
+            <p className="text-label-md text-on-surface-muted">Settings · Members</p>
           </Link>
         </div>
         <div className="hidden text-label-lg lg:block">

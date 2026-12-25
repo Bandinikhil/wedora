@@ -4,7 +4,6 @@ import { LandingPage } from "@/features/marketing/landing-page";
 import { getPublicSession } from "@/server/auth/service";
 
 export const metadata: Metadata = {
-  title: "Wedora | Collaborative Indian wedding planning",
   description:
     "Plan every Indian wedding ceremony together. Manage guests, RSVPs, budgets, and family tasks in one shared workspace.",
 };

@@ -19,7 +19,7 @@ export function Welcome({ profile, go }: { profile: Profile; go: (step: string) 
         <Account profile={profile} />
       </Top>
       <main className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col justify-center px-4 py-6 md:px-6 md:py-12 md:text-center">
-        <h1 className={heading}>Welcome to Wedora, {first}</h1>
+        <h1 className={heading}>Welcome to Vivahly, {first}</h1>
         <p className="mt-2 text-on-surface-muted md:mt-3 md:text-body-lg">
           Every celebration begins with a little planning.
         </p>
@@ -86,7 +86,7 @@ export function PasteLink({ profile, back }: { profile: Profile; back: () => voi
           />
           <h1 className={heading + " mt-5 md:mt-6"}>Join your family’s wedding</h1>
           <p className="mt-2 mb-5 text-on-surface-muted md:mb-6">
-            <span className="hidden md:inline">Wedora workspaces are private. </span>Ask the wedding Admin for
+            <span className="hidden md:inline">Vivahly workspaces are private. </span>Ask the wedding Admin for
             an email invitation, then paste the invitation link below.
           </p>
           <label className="text-label-lg">

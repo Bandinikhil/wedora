@@ -86,7 +86,7 @@ function Hero({ user }: LandingPageProps) {
   return (
     <section aria-labelledby="hero-heading" className={`${contentWidth} grid gap-5 py-8 lg:grid-cols-2 lg:items-center lg:gap-gutter-xl lg:py-section`}>
       <div className="flex flex-col gap-5 lg:gap-gutter-lg">
-        <p className="inline-flex items-center gap-2 self-start rounded-full border border-outline bg-warm-surface px-3 py-1 text-label-md">
+        <p className="inline-flex items-center gap-2 self-start rounded-full border border-champagne-gold bg-warm-surface px-3 py-1 text-label-md text-primary-hover">
           <LandingIcon name="verified_user" className="text-base text-primary" />
           <ResponsiveCopy
             mobile="Private-by-default planning"

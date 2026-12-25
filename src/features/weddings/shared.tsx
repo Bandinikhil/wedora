@@ -1,5 +1,6 @@
 import localFont from "next/font/local";
 import Link from "next/link";
+import { Logo } from "@/features/brand/logo";
 import type { ReactNode } from "react";
 import type { Role } from "@/lib/wedding";
 
@@ -24,14 +25,8 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
 }
 export function Brand({ small = false }: { small?: boolean }) {
   return (
-    <Link href="/dashboard" className="focus-ring inline-flex shrink-0 items-center gap-2 font-display">
-      <span
-        aria-hidden="true"
-        className="grid size-8 place-items-center rounded-control bg-primary text-headline-sm text-white"
-      >
-        W
-      </span>
-      <span className={"text-headline-md " + (small ? "" : "md:text-headline-lg")}>Wedora</span>
+    <Link href="/dashboard" className="focus-ring inline-flex shrink-0 rounded-control">
+      <Logo small={small} />
     </Link>
   );
 }

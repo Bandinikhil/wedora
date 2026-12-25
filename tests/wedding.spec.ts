@@ -757,7 +757,9 @@ test.describe("Resend test sender", () => {
     async function emailLink(index: number, action: string) {
       const mail = JSON.parse((await readFile(file, "utf8")).trim().split("\n")[index]);
       expect(mail.to).toEqual([email]);
-      expect(mail.from).toBe("Wedora <onboarding@resend.dev>");
+      expect(mail.from).toBe("Vivahly <onboarding@resend.dev>");
+      expect(mail.subject).toContain("Vivahly");
+      expect(mail.html).toContain(">Vivahly</div>");
       expect(mail.html).toContain(">" + action + "</a>");
       const link = mail.text.match(/http[^\s]+/)[0];
       expect(mail.html).toContain('href="' + link.replaceAll("&", "&amp;") + '"');

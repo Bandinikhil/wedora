@@ -1,8 +1,8 @@
-# Wedora
+# Vivahly
 
-Plan together. Celebrate beautifully.
+Plan Your Wedding Together
 
-Wedora, formerly Make My Marriage, is a collaborative platform for Indian weddings. It helps families plan events, manage guests, track expenses, coordinate vendors, and share wedding memories.
+Vivahly, previously called Wedora and Make My Marriage, is a shared workspace for families planning Indian weddings. Planned features include guest management, expense tracking, vendor coordination and photo sharing.
 
 Members can create a wedding, schedule celebrations and invite family by email. Better Auth handles email and password registration, sign-in, verification and sign-out. MongoDB stores the private workspace.
 

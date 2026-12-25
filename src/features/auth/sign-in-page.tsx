@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Logo } from "@/features/brand/logo";
 import couple from "@/features/marketing/assets/wedding-couple.webp";
 import { AuthForm } from "./auth-form";
 
@@ -26,15 +27,9 @@ export function SignInPage({
       <section className="mx-auto w-full max-w-sm" aria-labelledby="auth-heading">
         <Link
           href="/"
-          className="focus-ring inline-flex items-center gap-2 rounded-control font-display text-headline-md"
+          className="focus-ring inline-flex rounded-control"
         >
-          <span
-            aria-hidden="true"
-            className="grid size-8 place-items-center rounded-control bg-primary text-headline-sm text-on-primary"
-          >
-            W
-          </span>
-          Wedora
+          <Logo />
         </Link>
         <h1 id="auth-heading" className="mt-10 font-display text-display-lg-mobile sm:text-display-md">
           {signingUp ? "Create your account" : registered ? "Sign in to continue" : "Welcome back"}
@@ -48,7 +43,7 @@ export function SignInPage({
         </p>
         <AuthForm destination={destination} key={String(signingUp)} signingUp={signingUp} />
         <p className="mt-6 text-center text-on-surface-muted">
-          {signingUp ? "Already have an account?" : "New to Wedora?"}{" "}
+          {signingUp ? "Already have an account?" : "New to Vivahly?"}{" "}
           <Link
             href={{
               pathname: "/sign-in",

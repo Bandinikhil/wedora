@@ -102,7 +102,7 @@ export function MemberDialog({
         {testEmailOnly && (action === "invite" || action === "resend") && (
           <p id="test-email-hint" className="mb-4 rounded-control bg-warning-container p-3 text-body-sm text-warning">
             <strong>Resend test mode.</strong> Only the email address registered with Resend can receive
-            invitations. Use a different Wedora account as the wedding Admin.
+            invitations. Use a different Vivahly account as the wedding Admin.
           </p>
         )}
         {action === "invite" && !retry && (
