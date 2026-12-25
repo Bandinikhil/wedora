@@ -1,0 +1,16 @@
+.env*
+.next/
+node_modules/
+coverage/
+credentials/
+secrets/
+*service-account*.json
+*gcp-credentials*.json
+*.pem
+*.key
+*.log
+*.tsbuildinfo
+next-env.d.ts
+docs/
+tests/
+scripts/
