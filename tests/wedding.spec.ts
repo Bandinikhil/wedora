@@ -139,7 +139,7 @@ test("private routing, draft, creation, dashboard, scheduling and family journey
   await page.keyboard.press("Escape");
   await button("Add celebration").click();
   await page.getByLabel("Celebration name").fill("Lunch reception");
-  await page.getByLabel("Venue").fill("Garden hall");
+  await page.getByLabel("Venue name").fill("Garden hall");
   await page.getByLabel("Date", { exact: true }).fill("2028-02-17");
   await page.getByRole("dialog").getByRole("button", { name: "Add celebration" }).click();
   await expect(page.getByRole("heading", { name: "Lunch reception" })).toBeVisible();
@@ -202,7 +202,7 @@ test("private routing, draft, creation, dashboard, scheduling and family journey
   await expect(page.getByText("Pending invitations (1)")).toBeVisible();
   await screenshot(page, "07");
   await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("dialog").getByRole("link", { name: "Dashboard" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Overview" }).click();
   await expect(page).toHaveURL("/dashboard");
   await expect(page.getByRole("heading", { name: "Planned celebrations" })).toBeVisible();
   await screenshot(page, "06-family");
@@ -274,6 +274,7 @@ test("atomic creation, validation, undecided date, sign-in routing and tenant bo
     expect((await request.get(api + path + suffix)).status()).toBe(404);
   }
   expect((await request.get(api + "/events/" + data.events[0].id)).status()).toBe(404);
+  expect((await other("/events/" + data.events[0].id + "/status", { status: "archived" }, "PATCH")).status()).toBe(404);
   expect(
     (
       await other(
@@ -369,9 +370,22 @@ test("single-use invitations, recipient checks, expiry, role restrictions and re
     const members = (await (await page.request.get(api + path + "/members")).json()).members;
     const self = members.find((m: { self: boolean }) => m.self);
     expect(self.role).toBe("manager");
+    const [event] = await (await page.request.get(api + path + "/events")).json();
     for (const role of ["manager", "member"]) {
       expect((await owner(path + "/members/" + self.id, { role }, "PATCH")).status()).toBe(200);
-      expect((await recipient(path + "/events", {})).status()).toBe(403);
+      if (role === "member") {
+        const eventPath = "/events/" + event.id;
+        expect((await recipient(path + "/events", {})).status()).toBe(403);
+        expect((await recipient(eventPath, {}, "PATCH")).status()).toBe(403);
+        for (const status of ["active", "archived"]) {
+          expect((await recipient(eventPath + "/status", { status }, "PATCH")).status()).toBe(403);
+        }
+        await page.goto(eventPath + "?edit=1");
+        await expect(page.locator("main h1")).toHaveText(event.name);
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "Edit celebration" })).toHaveCount(0);
+      }
+      expect((await recipient(path + "/members/" + self.id, { role: "manager" }, "PATCH")).status()).toBe(403);
       expect((await recipient(path + "/members/invite", { email: address(), role: "member" })).status()).toBe(
         403,
       );
@@ -757,7 +771,9 @@ test.describe("Resend test sender", () => {
     async function emailLink(index: number, action: string) {
       const mail = JSON.parse((await readFile(file, "utf8")).trim().split("\n")[index]);
       expect(mail.to).toEqual([email]);
-      expect(mail.from).toBe("Wedora <onboarding@resend.dev>");
+      expect(mail.from).toBe("Vivahly <onboarding@resend.dev>");
+      expect(mail.subject).toContain("Vivahly");
+      expect(mail.html).toContain(">Vivahly</div>");
       expect(mail.html).toContain(">" + action + "</a>");
       const link = mail.text.match(/http[^\s]+/)[0];
       expect(mail.html).toContain('href="' + link.replaceAll("&", "&amp;") + '"');
@@ -843,4 +859,427 @@ test.describe("Resend test sender", () => {
       expect.objectContaining({ email: "corrected@example.com", delivery: "queued" }),
     ]);
   });
+});
+
+test("celebration editor, timeline, grid, archive and restore work across screen sizes", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(90000);
+  page.setDefaultTimeout(7000);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/events");
+  await expect(page).toHaveURL("/sign-in");
+  await account(page.request);
+  const send = client(page.request, baseURL!);
+  const id = (await (await send("/weddings", { ...wedding, events: ["Sangeet"] })).json()).id;
+  const list = "/weddings/" + id + "/events";
+  const [event] = await (await page.request.get(api + list)).json();
+  const path = "/events/" + event.id;
+  const input = { name: "Sangeet", date: "2035-02-13", time: "18:30", venue: "Courtyard" };
+  for (const patch of [
+    { endTime: "18:30" },
+    { endTime: "17:30" },
+    { date: null },
+    { mapsLink: "javascript:alert(1)" },
+    { mapsLink: "https://www.google.com.evil.test/maps/" },
+    { status: "archived" },
+  ]) {
+    expect((await send(path, { version: 0, ...input, ...patch }, "PATCH")).status()).toBe(400);
+  }
+  await page.goto("/dashboard");
+  await page.getByRole("link", { name: "Choose a date for Sangeet" }).click();
+  await expect(page.getByLabel("Date", { exact: true })).toBeFocused();
+  await page.getByLabel("Date", { exact: true }).fill(input.date);
+  await page.keyboard.press("Escape");
+  await button("Keep editing").click();
+  await expect(page.getByLabel("Date", { exact: true })).toHaveValue(input.date);
+  await button("Cancel").click();
+  await button("Discard").click();
+  await screenshot(page, "10A");
+  await button("Add venue").click();
+  await expect(page.getByLabel("Venue name")).toBeFocused();
+  await page.getByLabel("Date", { exact: true }).fill(input.date);
+  await page.getByLabel("Start time").fill(input.time);
+  await page.getByLabel("End time").fill("17:00");
+  await button("Save changes").click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("End time must be after");
+  await page.getByLabel("End time").fill("22:00");
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveCount(0);
+  await page.getByLabel("Venue name").fill(input.venue);
+  await page.getByLabel("Venue address").fill("Bengaluru");
+  await page.getByLabel("Google Maps link").fill("https://maps.app.goo.gl/example");
+  await page.getByLabel("Description").fill("Dinner and dancing");
+  await page.getByLabel("Dress code").fill("Festive");
+  const notes = "Private rehearsal reminder";
+  await page.getByLabel("Private planning notes").fill(notes);
+  await screenshot(page, "11A");
+  await button("Save changes").click();
+  await expect(page.getByText(notes)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Open in Google Maps" })).toHaveAttribute(
+    "href",
+    "https://maps.app.goo.gl/example",
+  );
+  await expect(page.getByText("Festive")).toBeVisible();
+  await screenshot(page, "10");
+  await page.getByRole("link", { name: "Celebrations", exact: true }).click();
+  await expect(page).toHaveURL("/events");
+  await screenshot(page, "09");
+  await button("Grid").click();
+  await expect(button("Grid")).toHaveAttribute("aria-pressed", "true");
+  await screenshot(page, "09A");
+  await button("More actions for Sangeet").click();
+  await button("Archive celebration").click();
+  await screenshot(page, "12");
+  await page.getByRole("dialog").getByRole("button", { name: "Archive celebration" }).click();
+  await expect(button("Add your first celebration")).toBeVisible();
+  await screenshot(page, "13");
+  expect((await page.request.get(api + path)).status()).toBe(404);
+  expect((await send(path, input, "PATCH")).status()).toBe(404);
+  expect((await send(list, input)).status()).toBe(409);
+  expect(await (await page.request.get(api + list)).json()).toEqual([]);
+  await button("View archived celebrations (1)").click();
+  await screenshot(page, "12A");
+  await button("Restore celebration").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Restore celebration" }).click();
+  await expect(page.getByRole("status")).toContainText("restored");
+  await button("Upcoming").click();
+  await expect(page.getByRole("link", { name: "Sangeet" })).toBeVisible();
+  expect(await (await page.request.get(api + path)).json()).toMatchObject({
+    ...input,
+    notes,
+    endTime: "22:00",
+  });
+  expect(await (await page.request.get(api + list)).text()).not.toContain(notes);
+  await button("Add celebration").click();
+  await screenshot(page, "11");
+  await page.getByLabel("Celebration name").fill("Sangeet");
+  await page.getByRole("dialog").getByRole("button", { name: "Add celebration" }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("already exists");
+  await page.getByLabel("Celebration name").fill("Family prayers");
+  await page.getByRole("dialog").getByRole("button", { name: "Add celebration" }).click();
+  await expect(page.locator("main h1")).toHaveText("Family prayers");
+  await page.getByRole("link", { name: "Previous" }).click();
+  await expect(page.locator("main h1")).toHaveText("Sangeet");
+});
+
+test("schedule groups same-day events and filters completed, active and undecided dates", async ({
+  page,
+  baseURL,
+}) => {
+  await account(page.request, address(), "Nikhil Sharma");
+  const send = client(page.request, baseURL!);
+  const data = {
+    ...wedding,
+    bride: "Priya",
+    groom: "Nikhil",
+    name: "Nikhil & Priya’s Wedding",
+    date: "2035-02-14",
+    city: "Bengaluru",
+    events: ["Satyanarayana Pooja"],
+  };
+  const { id } = await (await send("/weddings", data)).json();
+  const path = "/weddings/" + id + "/events";
+  for (const [name, date, time, venue] of [
+    ["Reception", "2035-02-14", "19:00", ""],
+    ["Wedding", "2035-02-14", "09:30", "Palace Grounds"],
+    ["Sangeet", "2035-02-13", "18:30", "The Leela Palace"],
+    ["Mehndi", "2035-02-12", "16:00", "Bride’s Residence"],
+    ["Haldi", "2035-02-12", "10:00", "The Courtyard, Bengaluru"],
+    ["Engagement", "2020-01-10", "12:00", "Taj West End"],
+  ]) {
+    expect(
+      (await send(path, { name, date, time, venue, endTime: name === "Haldi" ? "11:00" : null })).status(),
+    ).toBe(201);
+  }
+  await page.clock.install({ time: new Date("2035-02-12T05:00:00Z") });
+  await page.goto("/dashboard");
+  await expect(page.getByText(/Up next/)).toContainText("Haldi");
+  await screenshot(page, "08");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByText("Nikhil Sharma")).toBeVisible();
+  if (process.env.WEDORA_SCREENSHOTS)
+    await page.screenshot({ path: process.env.WEDORA_SCREENSHOTS + "/08AM.png" });
+  await drawer.getByRole("link", { name: "Celebrations" }).click();
+  const names = page.locator("main article h3");
+  await expect(names).toHaveText([
+    "Engagement",
+    "Haldi",
+    "Mehndi",
+    "Sangeet",
+    "Wedding",
+    "Reception",
+    "Satyanarayana Pooja",
+  ]);
+  await expect(page.getByRole("heading", { name: /12 February 2035/ })).toHaveCount(1);
+  await screenshot(page, "09-full");
+  await page.getByRole("button", { name: "Grid" }).click();
+  await screenshot(page, "09A-full");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.getByRole("button", { name: "Completed" }).click();
+  await expect(names).toHaveText(["Engagement"]);
+  await page.getByRole("button", { name: "Upcoming" }).click();
+  await expect(names).toHaveText(["Haldi", "Mehndi", "Sangeet", "Wedding", "Reception"]);
+  await page.clock.fastForward(31 * 60000);
+  await expect(names).toHaveText(["Mehndi", "Sangeet", "Wedding", "Reception"]);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Upcoming" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "More actions for Reception" }).click();
+  await page.getByRole("link", { name: "Edit celebration" }).click();
+  await expect(page.getByLabel("Celebration name")).toHaveValue("Reception");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: "More actions for Reception" }).click();
+  await page.getByRole("button", { name: "Archive celebration" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Archive celebration" }).click();
+  await expect(page.getByRole("status")).toContainText("archived");
+  await expect(names).not.toContainText(["Reception"]);
+});
+
+test("Managers manage shared celebrations and lose write access on demotion", async ({
+  request, page, baseURL,
+}) => {
+  const owner = client(request, baseURL!);
+  await account(request);
+  const { id } = await (await owner("/weddings", wedding)).json();
+  const path = "/weddings/" + id;
+  const email = await account(page.request, address(), "Mira");
+  expect((await owner(path + "/members/invite", { email, role: "manager" })).status()).toBe(201);
+  const manager = client(page.request, baseURL!);
+  const invitation = "/member-invitations/" + (await latestLink(email)).split("/").at(-1);
+  expect((await manager(invitation + "/verify")).status()).toBe(200);
+  await page.goto(await latestLink(email, "Verify"));
+  await expect(page.getByText(/As a manager, you can create/)).toBeVisible();
+  await page.getByRole("button", { name: "Accept invitation" }).click();
+  await expect(page).toHaveURL("/dashboard");
+
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  await expect(button("Edit wedding details")).toHaveCount(0);
+  await expect(button("Invite family member")).toHaveCount(0);
+  await button("Add celebration").click();
+  await page.getByLabel("Celebration name").fill("Family brunch");
+  await dialog.getByRole("button", { name: "Add celebration" }).click();
+  await expect(page.locator("main h1")).toHaveText("Family brunch");
+
+  // Managers can also edit an event created by the Admin.
+  await page.goto("/dashboard");
+  await page.getByRole("link", { name: "Choose a date for Haldi" }).click();
+  await page.getByLabel("Date", { exact: true }).fill("2035-02-12");
+  await button("Save changes").click();
+  await expect(page.getByRole("status")).toContainText("updated");
+  const [haldi] = await (await request.get(api + path + "/events")).json();
+  expect(haldi).toMatchObject({ name: "Haldi", date: "2035-02-12" });
+  const eventPath = "/events/" + haldi.id;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/events");
+  await button("More actions for Haldi").click();
+  await button("Archive celebration").click();
+  await dialog.getByRole("button", { name: "Archive celebration" }).click();
+  await expect(page.getByRole("status")).toContainText("archived");
+  expect((await request.get(api + eventPath)).status()).toBe(404);
+  await button("Archived").click();
+  await button("Restore celebration").click();
+  await dialog.getByRole("button", { name: "Restore celebration" }).click();
+  await expect(page.getByRole("status")).toContainText("restored");
+  expect((await request.get(api + eventPath)).status()).toBe(200);
+
+  // Check server authorization even if an editor is still open in the old session.
+  await page.goto(eventPath);
+  await button("Edit celebration").click();
+  await page.getByLabel("Venue name").fill("New venue");
+  const { members } = await (await page.request.get(api + path + "/members")).json();
+  const self = members.find((m: { self: boolean }) => m.self);
+  expect((await owner(path + "/members/" + self.id, { role: "member" }, "PATCH")).status()).toBe(200);
+  await button("Save changes").click();
+  await expect(dialog.getByRole("alert")).toContainText("Admin or a Manager");
+  expect((await (await request.get(api + eventPath)).json()).venue).toBe("");
+  await page.goto("/events");
+  await expect(page.getByRole("link", { name: "Haldi" })).toBeVisible();
+  await expect(button("Add celebration")).toHaveCount(0);
+  await expect(button("More actions for Haldi")).toHaveCount(0);
+});
+
+async function scheduledEvent(page: Page, origin: string) {
+  await account(page.request);
+  const send = client(page.request, origin);
+  const { id } = await (await send("/weddings", wedding)).json();
+  const list = "/weddings/" + id + "/events";
+  const input = {
+    name: "Lunch", venue: "Courtyard", address: "Pune", date: "2035-02-13",
+    time: "10:30", endTime: "13:00", notes: "Private reminder",
+  };
+  const created = await send(list, input);
+  expect(created.status()).toBe(201);
+  const path = "/events/" + (await created.json()).id;
+  const read = async () => (await page.request.get(api + path)).json();
+  const patch = (data: unknown) => send(path, data, "PATCH");
+  return { input, path, send, read, patch };
+}
+
+test("event PATCH preserves omitted fields, validates the merged schedule and rejects stale writes", async ({
+  page, baseURL, mongo,
+}) => {
+  const { input, path, send, read, patch } = await scheduledEvent(page, baseURL!);
+  // Simulate an existing celebration with no version field.
+  const dbClient = new MongoClient(mongo.getUri());
+  try {
+    await dbClient.db("wedora_test").collection("events").updateOne(
+      { name: input.name }, { $unset: { version: "" } },
+    );
+  } finally {
+    await dbClient.close();
+  }
+  expect(await read()).toMatchObject({ ...input, version: 0 });
+  for (const data of [
+    { venue: "Missing version" }, { version: 0 }, { version: -1, venue: "Invalid" },
+    { version: 0, time: "14:00" }, { version: 0, date: null }, { version: 0, time: null },
+    { version: 0, endTime: "09:00" }, { version: 0, status: "archived" },
+  ]) {
+    expect((await patch(data)).status()).toBe(400);
+  }
+  expect((await patch({ version: 0, venue: "Hall" })).status()).toBe(200);
+  expect(await read()).toMatchObject({ ...input, version: 1, venue: "Hall" });
+  const race = await Promise.all(["A", "B"].map((notes) => patch({ version: 1, notes })));
+  expect(race.map((r) => r.status()).sort()).toEqual([200, 409]);
+  expect(await race.find((r) => !r.ok())!.json()).toMatchObject({ error: { code: "EVENT_CHANGED" } });
+  expect(await read()).toMatchObject({ version: 2, notes: race[0].ok() ? "A" : "B", endTime: input.endTime });
+  expect((await patch({ version: 2, endTime: null })).status()).toBe(200);
+  expect(await read()).toMatchObject({ version: 3, endTime: null, time: input.time });
+  for (const status of ["archived", "active"]) {
+    expect((await send(path + "/status", { status }, "PATCH")).status()).toBe(200);
+  }
+  expect((await patch({ version: 3, venue: "Stale" })).status()).toBe(409);
+  expect(await read()).toMatchObject({ version: 5, venue: "Hall" });
+});
+
+test("a stale editor keeps the draft for review and retries only changed fields", async ({ page, baseURL }) => {
+  const { path, patch, read } = await scheduledEvent(page, baseURL!);
+  await page.goto(path + "?edit=1");
+  const dialog = page.getByRole("dialog");
+  const save = dialog.getByRole("button", { name: "Save changes" });
+  const venue = dialog.getByLabel("Venue name");
+  await venue.fill("New hall");
+  expect((await patch({ version: 0, notes: "Changed in another tab" })).status()).toBe(200);
+  const writes: unknown[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "PATCH" && r.url().endsWith(api + path)) writes.push(r.postDataJSON());
+  });
+  await save.click();
+  await expect(dialog.getByRole("alert")).toContainText("Changed in another tab");
+  await expect(venue).toHaveValue("New hall");
+  expect(await read()).toMatchObject({ version: 1, venue: "Courtyard", notes: "Changed in another tab" });
+  await dialog.getByRole("button", { name: "Review combined changes" }).click();
+  await expect(dialog.getByLabel("Private planning notes")).toHaveValue("Changed in another tab");
+  await expect(venue).toHaveValue("New hall");
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toEqual([{ version: 0, venue: "New hall" }, { version: 1, venue: "New hall" }]);
+  expect(await read()).toMatchObject({ version: 2, venue: "New hall", notes: "Changed in another tab" });
+});
+
+test("incomplete native controls cannot erase saved dates or times, including in landscape", async ({
+  page, baseURL,
+}) => {
+  const { path, input, read } = await scheduledEvent(page, baseURL!);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto(path + "?edit=1");
+  const dialog = page.getByRole("dialog");
+  const save = dialog.getByRole("button", { name: "Save changes" });
+  for (const field of ["endTime", "time", "date"] as const) {
+    const control = dialog.locator('[name="' + field + '"]');
+    await control.focus();
+    await page.keyboard.press("Backspace");
+    expect(await control.evaluate((el: HTMLInputElement) => el.validity.badInput)).toBe(true);
+    await save.click();
+    await expect(dialog.getByRole("alert")).toContainText("Complete the");
+    await expect(control).toBeFocused();
+    await expect(control).toBeInViewport({ ratio: 0.9 });
+    await expect(dialog.getByRole("alert")).toBeInViewport();
+    expect(await read()).toMatchObject({ ...input, version: 0 });
+    await control.fill(input[field]);
+  }
+  await dialog.getByLabel("End time").fill("");
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  expect(await read()).toMatchObject({ ...input, endTime: null, version: 1 });
+});
+
+test("browser Back asks before leaving a dirty editor and preserves the draft on Keep editing", async ({
+  page, baseURL,
+}) => {
+  const { path, input, read } = await scheduledEvent(page, baseURL!);
+  await page.goto("/events");
+  await page.getByRole("button", { name: "More actions for Lunch" }).click();
+  await page.getByRole("link", { name: "Edit celebration" }).click();
+  const dialog = page.getByRole("dialog");
+  const notes = dialog.getByLabel("Private planning notes");
+  await notes.fill("Unfinished change");
+  await page.goBack();
+  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  await expect(page).toHaveURL(path + "?edit=1");
+  await expect(notes).toHaveValue("Unfinished change");
+  await page.goBack();
+  await dialog.getByRole("button", { name: "Discard" }).click();
+  await expect(page).toHaveURL("/events");
+  await expect(dialog).toHaveCount(0);
+  expect(await read()).toMatchObject(input);
+  await page.goForward();
+  await expect(notes).toHaveValue(input.notes);
+  await page.goBack();
+  await expect(page).toHaveURL("/events");
+  await expect(dialog).toHaveCount(0);
+});
+
+test("overlapping edits require a choice for each field before another save", async ({ page, baseURL }) => {
+  const { path, patch, read } = await scheduledEvent(page, baseURL!);
+  await page.goto(path + "?edit=1");
+  const dialog = page.getByRole("dialog");
+  const save = dialog.getByRole("button", { name: "Save changes" });
+  const notes = dialog.getByLabel("Private planning notes");
+  const venue = dialog.getByLabel("Venue name");
+  await notes.fill("My note");
+  await venue.fill("My hall");
+  expect((await patch({ version: 0, notes: "Family note", venue: "Family hall" })).status()).toBe(200);
+  await save.click();
+  const review = dialog.getByRole("button", { name: "Review combined changes" });
+  await expect(review).toBeDisabled();
+  const venueChoice = dialog.getByLabel("Choose venue name");
+  const notesChoice = dialog.getByLabel("Choose private planning notes");
+  await venueChoice.selectOption("saved");
+  await expect(review).toBeDisabled();
+  await notesChoice.selectOption("mine");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(review).toBeHidden();
+  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  await expect(notesChoice).toHaveValue("mine");
+  await expect(venueChoice).toHaveValue("saved");
+  await expect(review).toBeEnabled();
+  await review.click();
+  await expect(venue).toHaveValue("Family hall");
+  await expect(notes).toHaveValue("My note");
+  expect(await read()).toMatchObject({ version: 1, notes: "Family note", venue: "Family hall" });
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  expect(await read()).toMatchObject({ version: 2, notes: "My note", venue: "Family hall" });
+});
+
+test("a new celebration warns before reload and allows navigation after saving", async ({ page, baseURL }) => {
+  await scheduledEvent(page, baseURL!);
+  await page.goto("/events");
+  await page.getByRole("button", { name: "Add celebration", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const name = dialog.getByLabel("Celebration name");
+  await name.fill("Welcome dinner");
+  const warning = page.waitForEvent("dialog");
+  await page.evaluate(() => { window.setTimeout(() => location.reload(), 0); });
+  const prompt = await warning;
+  expect(prompt.type()).toBe("beforeunload");
+  await prompt.dismiss();
+  await expect(name).toHaveValue("Welcome dinner");
+  await dialog.getByRole("button", { name: "Add celebration" }).click();
+  await expect(page.locator("main h1")).toHaveText("Welcome dinner");
 });

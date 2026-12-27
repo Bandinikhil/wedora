@@ -27,10 +27,12 @@ async function restartDatabase(mongo: MongoMemoryReplSet) {
 test("mobile signup, signed-in redirect, logout, session revocation and returning sign-in", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
+  await expect(page).toHaveTitle("Vivahly | Plan Your Wedding Together");
+  await expect(page.getByRole("link", { name: "Vivahly", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Create your wedding" }).first().click();
   await expect(page).toHaveURL(/\/sign-in\?mode=signup$/);
-  await expect(page).toHaveTitle(/Wedora/);
-  await expect(page.getByRole("link", { name: "Wedora" })).toBeVisible();
+  await expect(page).toHaveTitle(/Vivahly/);
+  await expect(page.getByRole("link", { name: "Vivahly" })).toBeVisible();
   await page.getByLabel("Your name").fill("  Asha  ");
   await page.getByLabel("Email address").fill("Dev@Example.com");
   const password = page.locator('input[name="password"]');
@@ -45,7 +47,7 @@ test("mobile signup, signed-in redirect, logout, session revocation and returnin
   await password.fill(credentials.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL("/onboarding");
-  await expect(page.getByRole("heading", {name:"Welcome to Wedora, Asha"})).toBeVisible();
+  await expect(page.getByRole("heading", {name:"Welcome to Vivahly, Asha"})).toBeVisible();
   await expect(page.getByText("Signed in as dev@example.com", {exact:false})).toBeVisible();
   await expect(page.getByRole("link", { name: "Create your wedding" })).toHaveCount(0);
   await page.goto("/sign-in");

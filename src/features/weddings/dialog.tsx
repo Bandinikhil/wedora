@@ -8,12 +8,14 @@ export function Dialog({
   children,
   close,
   pending = false,
+  wide = false,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
   close: () => void;
   pending?: boolean;
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -37,9 +39,17 @@ export function Dialog({
       onClick={(e) => {
         if (!pending && e.target === e.currentTarget) close();
       }}
-      className="fixed inset-0 m-auto mb-0 max-h-[95dvh] w-full max-w-none rounded-t-xl border border-outline bg-white text-on-surface backdrop:bg-on-surface/40 sm:m-auto sm:max-w-[480px] sm:rounded-lg"
+      className={
+        "fixed inset-0 m-auto mb-0 max-h-[95dvh] w-full max-w-none rounded-t-xl border border-outline bg-white text-on-surface backdrop:bg-on-surface/40 sm:m-auto sm:rounded-lg " +
+        (wide ? "sm:max-w-[640px] max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none" : "sm:max-w-[480px]")
+      }
     >
-      <div className="p-5 wrap-anywhere sm:p-6">
+      <div
+        className={
+          "p-5 wrap-anywhere sm:p-6 " +
+          (wide ? "flex h-[min(95dvh,900px)] flex-col max-sm:h-dvh [@media(max-height:31rem)]:!h-auto" : "")
+        }
+      >
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-outline sm:hidden" />
         <div className="mb-4 flex items-start justify-between gap-5 border-b border-outline pb-3">
           <div>

@@ -1,10 +1,10 @@
-# Wedora
+# Vivahly
 
-Plan together. Celebrate beautifully.
+Plan Your Wedding Together
 
-Wedora, formerly Make My Marriage, is a collaborative platform for Indian weddings. It helps families plan events, manage guests, track expenses, coordinate vendors, and share wedding memories.
+Vivahly, previously called Wedora and Make My Marriage, is a shared workspace for families planning Indian weddings. Planned features include guest management, expense tracking, vendor coordination and photo sharing.
 
-Members can create a wedding, schedule celebrations and invite family by email. Better Auth handles email and password registration, sign-in, verification and sign-out. MongoDB stores the private workspace.
+Wedding Admins and Managers can create, edit, archive and restore celebrations. Members can view them. Admins can also invite family by email. Better Auth handles email and password registration, sign-in, verification and sign-out. MongoDB stores the private workspace.
 
 ## Local development
 
@@ -33,6 +33,22 @@ npm start
 
 `npm start` serves the production build after `npm run build`. Both test suites build the app and use disposable local MongoDB replica sets with synthetic accounts. The first run downloads a MongoDB binary. Tests use installed Chrome by default. To use Playwright Chromium, run `npx playwright install chromium` and `PLAYWRIGHT_CHANNEL=chromium npm run test:auth`.
 
+## Deploying to Vercel
+
+Use the Next.js preset at the repository root, Node.js 26.x, `npm ci` and `npm run build`. Leave the output directory on automatic. The app needs server functions for authentication, database access and email.
+
+Start with a protected [Preview deployment](https://vercel.com/docs/deployments/environments) of the branch containing the workspace. Check its commit before testing. Set these server-only variables separately for Preview and Production, then redeploy after changes.
+
+| Variable | Value |
+| --- | --- |
+| `APP_URL` | Exact HTTPS origin without a path. Use the stable branch URL for that preview branch and the canonical site URL for production. Open the matching URL when testing writes and email links. |
+| `MONGODB_URI`, `MONGODB_DB_NAME` | Separate Atlas database and database user per environment. Allow transactions and index creation. Check that [Atlas network access](https://www.mongodb.com/docs/atlas/security/ip-access-list/) permits the function's [outbound IPs](https://vercel.com/docs/networking/static-ips). |
+| `AUTH_SECRET` | Generate once per environment with `openssl rand -base64 32`. Keep it stable across deploys. |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Use a verified sender domain for real recipients. For a restricted preview, see the test sender instructions below. |
+| `WEDORA_LOCAL_MAIL`, `RESEND_TEST_RECIPIENT` | Set local mail to `false`. Leave the test recipient unset in production. |
+
+**Verify before opening access.** A successful build and homepage can hide a failed database connection. In a signed-out browser, `/api/v1/auth/get-session` should return HTTP 200 with `null` and `/dashboard` should redirect to sign-in. Register a test account, sign in, create a wedding, reload it and sign out. Use a controlled second inbox to check invitation and verification links on the same origin. Confirm the tested code is on the production branch and repeat the checks on the production domain.
+
 ## Local wedding review
 
 With dependencies installed, run `npm run review` and open [127.0.0.1:3100](http://127.0.0.1:3100). The review server uses a disposable MongoDB replica set and its own auth secret. It loads your email settings and can send real email. The first run may download MongoDB. Stopping the process discards the review database and invalidates its links.
@@ -40,7 +56,7 @@ With dependencies installed, run `npm run review` and open [127.0.0.1:3100](http
 For Resend testing, put `RESEND_API_KEY`, `RESEND_FROM_EMAIL=onboarding@resend.dev` and `WEDORA_LOCAL_MAIL=false` in `.env`. This [test sender](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) only reaches the address registered with Resend. Optionally set `RESEND_TEST_RECIPIENT` to that address to catch mistakes before saving invitations. Use another address for the wedding Admin. Restart after changing settings.
 
 1. Register, then sign in. Choose **Create a wedding**, enter both names, pick a date or mark it undecided, and choose celebrations. Try adding a custom event.
-2. Open the dashboard. Edit details, add a celebration and open its card. Reload to check persistence.
+2. Open the dashboard and follow a reminder to fill in a missing date or venue. Under **Celebrations**, switch between Timeline and Grid, open a celebration, edit its details and reload. Archive it from the actions menu, then restore it from **Archived**.
 3. Under **Family & members**, invite your Resend account address. Open **View invitation** from the email in a private window on the computer running Wedora. Register and sign in there with the invited address.
 4. Request verification and open **Verify email** in the same private window. Accept the invitation. Check both workspaces, change the role as Admin and remove the collaborator. Try a fresh invitation to test decline, resend or revoke.
 5. To test pasted links, sign in with an unassigned account and choose **Join a wedding**. Paste the entire URL from its invitation.

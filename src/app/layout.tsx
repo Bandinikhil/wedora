@@ -19,7 +19,8 @@ const cormorant = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Wedora",
+  title: "Vivahly | Plan Your Wedding Together",
+  applicationName: "Vivahly",
   description: "A collaborative planner for Indian weddings.",
 };
 

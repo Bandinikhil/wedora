@@ -49,7 +49,7 @@ export const test = base.extend<{
           AUTH_SECRET: randomBytes(32).toString("hex"),
           WEDORA_LOCAL_MAIL: String(localMail),
           RESEND_API_KEY: mockEmail ? "re_test_only" : "",
-          RESEND_FROM_EMAIL: mockEmail ? "Wedora <onboarding@resend.dev>" : "",
+          RESEND_FROM_EMAIL: mockEmail ? "Vivahly <onboarding@resend.dev>" : "",
           RESEND_TEST_RECIPIENT: testRecipient,
           ...(mockEmail ? { MOCK_EMAIL_FILE: testInfo.outputPath("resend.jsonl") } : {}),
           MONGODB_URI: mongo.getUri(),

@@ -102,7 +102,7 @@ export function MemberDialog({
         {testEmailOnly && (action === "invite" || action === "resend") && (
           <p id="test-email-hint" className="mb-4 rounded-control bg-warning-container p-3 text-body-sm text-warning">
             <strong>Resend test mode.</strong> Only the email address registered with Resend can receive
-            invitations. Use a different Wedora account as the wedding Admin.
+            invitations. Use a different Vivahly account as the wedding Admin.
           </p>
         )}
         {action === "invite" && !retry && (
@@ -145,7 +145,7 @@ export function MemberDialog({
                   <strong className="block text-label-lg capitalize">{role}</strong>
                   <span className="text-body-sm text-on-surface-muted">
                     {role === "manager"
-                      ? "View plans as a family coordinator."
+                      ? "Create, edit, archive and restore celebrations."
                       : "View shared wedding plans and celebrations."}
                   </span>
                 </span>

@@ -34,7 +34,7 @@ export async function parseLink(user: Identity, body: unknown) {
     !joinPath.test(link.pathname) ||
     url !== link.origin + link.pathname
   )
-    throw new Problem(400, "INVALID_LINK", "Please paste a valid Wedora invitation link.");
+    throw new Problem(400, "INVALID_LINK", "Please paste a valid Vivahly invitation link.");
   return { path: link.pathname };
 }
 

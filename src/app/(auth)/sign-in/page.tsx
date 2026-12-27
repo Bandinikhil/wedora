@@ -6,7 +6,7 @@ import { SignInPage } from "@/features/auth/sign-in-page";
 import { getPublicSession } from "@/server/auth/service";
 
 export const metadata: Metadata = {
-  title: "Sign in or create an account | Wedora",
+  title: "Sign in or create an account | Vivahly",
 };
 
 export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {

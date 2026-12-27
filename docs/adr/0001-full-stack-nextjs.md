@@ -30,7 +30,7 @@ Valid registration requests return the same acknowledgement for new and existing
 
 ## Open decisions
 
-- Define Manager privileges and how they differ from Member privileges.
+- Define Manager privileges for future modules. Managers can already create, edit, archive and restore celebrations. Members can view them.
 - Decide how category and event budgets are stored.
 - Reconcile expense and vendor notes with the database design.
 - Define the shared-gallery token API.

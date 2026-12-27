@@ -21,11 +21,16 @@ type Event = Scoped & {
   name: string;
   name_key: string;
   event_type: string;
+  version?: number;
   date: Date | null;
   time: string | null;
-  venue: { name: string };
+  end_time?: string | null;
+  venue: { name: string; address?: string; maps_link?: string };
+  description?: string;
+  dress_code?: string;
+  notes?: string;
   created_by: ObjectId;
-  status: "active";
+  status: "active" | "archived";
 };
 type Invitation = Scoped & {
   email: string;
