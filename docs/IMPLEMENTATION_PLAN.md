@@ -5,6 +5,7 @@
 | 0 | Complete | Next.js starter, toolchain, directory structure, environment placeholders and project documentation |
 | 1 | Implemented | Better Auth sign-in, registration, verification and sign-out, shared MongoDB access, wedding membership and member invitations |
 | 2 | Implemented for review | Wedding creation and joining, dashboard, celebration selection and scheduling, family administration. See [workspace notes](WEDDING_WORKSPACE.md). |
+| 2.5 | Implemented for review | Shared workspace, dashboard reminders, timeline and grid, celebration details, archive and restore. See [workspace notes](WEDDING_WORKSPACE.md). |
 | 3 | Planned | Guest list, event attendance and RSVP |
 | 4 | Planned | Tasks, shopping, expenses and budgets |
 | 5 | Planned | Vendors and documents |

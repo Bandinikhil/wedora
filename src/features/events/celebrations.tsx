@@ -2,6 +2,10 @@ import { normalizeName } from "@/lib/wedding";
 import { Icon } from "@/features/weddings/shared";
 
 const styles: Record<string, [string, string, string, string]> = {
+  "satyanarayana pooja": ["temple", "bg-champagne", "Family prayers", "Family prayers"],
+  engagement: ["diamond", "bg-rose-tint", "Exchange of rings", "Exchange of rings"],
+  baraat: ["music_note", "bg-lavender-mist", "Wedding procession", "Wedding procession"],
+  roka: ["favorite", "bg-rose-tint", "Family gathering", "Family gathering"],
   haldi: ["wb_sunny", "bg-champagne", "Morning turmeric & blessing ceremony", "Turmeric & blessing ceremony"],
   mehndi: ["spa", "bg-sage-tint text-primary", "Henna gathering with family & friends", "Henna gathering"],
   sangeet: ["music_note", "bg-lavender-mist", "Evening of music, dance & dinner", "Music, dance & dinner"],
@@ -27,4 +31,16 @@ export function EventIcon({ name }: { name: string }) {
       <Icon name={icon} size={21} />
     </span>
   );
+}
+
+export function timeLabel(time: string | null) {
+  if (!time) return "Time undecided";
+  const [hour, minute] = time.split(":");
+  return (Number(hour) % 12 || 12) + ":" + minute + (Number(hour) < 12 ? " AM" : " PM");
+}
+export function timeRange(event: { time: string | null; endTime: string | null }) {
+  return timeLabel(event.time) + (event.endTime ? " – " + timeLabel(event.endTime) : "");
+}
+export function weekday(date: string) {
+  return new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" }).format(new Date(date));
 }

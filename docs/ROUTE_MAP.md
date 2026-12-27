@@ -2,7 +2,7 @@
 
 The landing page at `/` and email sign-in at `/sign-in` are implemented. Registration at `/sign-in?mode=signup` leads to the same sign-in prompt at `/sign-in?mode=registered` for new and existing addresses. Sign-in preserves validated invitation paths. Otherwise `/dashboard` resolves the session and directs accounts without a wedding to `/onboarding`. Signed-in visitors can also open the workspace from the homepage.
 
-Implemented private pages include `/onboarding` (welcome, details, celebrations, created and join steps), `/join/[token]`, `/dashboard`, `/events/[eventId]` and `/settings/members`. Use `/dashboard?edit=1` or `/settings/members?invite=1` for Admin dialogs. The slug displayed as `/w/[slug]` is reserved for later publishing.
+Implemented private pages include `/onboarding` (welcome, details, celebrations, created and join steps), `/join/[token]`, `/dashboard`, `/events`, `/events/[eventId]` and `/settings/members`. Admins and Managers can open the celebration editor at `/events/[eventId]?edit=1`. Wedding edits at `/dashboard?edit=1` and invitations at `/settings/members?invite=1` remain Admin-only. The slug displayed as `/w/[slug]` is reserved for later publishing.
 
 ## Full product map
 
@@ -29,14 +29,23 @@ Better Auth handles `/api/v1/auth/[...all]`, including `sign-up/email`, `sign-in
 | POST | `/weddings` | Create a private wedding, membership and celebrations |
 | GET, PATCH | `/weddings/{id}` | View or update wedding details |
 | GET | `/weddings/{id}/dashboard` | Wedding, countdown, events and authorized directory |
-| GET, POST | `/weddings/{id}/events` | List or add celebrations |
-| GET, PATCH | `/events/{id}` | View or edit one celebration within the current wedding |
+| GET, POST | `/weddings/{id}/events` | List active celebration summaries or add a celebration |
+| GET, PATCH | `/events/{id}` | View or edit one active celebration within the current wedding |
+| PATCH | `/events/{id}/status` | Admin or Manager archives or restores a celebration with `{"status":"archived"}` or `{"status":"active"}` |
 | GET | `/weddings/{id}/members` | Active directory and Admin-only invitations |
 | PATCH, DELETE | `/weddings/{id}/members/{target}` | Change a collaborator role or remove a membership |
 | POST | `/weddings/{id}/members/invite` | Invite a Manager or Member |
 | POST, DELETE | `/weddings/{id}/members/invitations/{target}` | Rotate and resend a link or revoke it |
 | POST | `/member-invitations/resolve` | Validate a pasted link and return a local path |
 | POST | `/member-invitations/{token}/verify`, `/accept`, `/decline` | Request verification or respond to the invitation |
+
+The private `/events` page reads active and archived summaries directly from server services. Use `?view=grid` for cards and `?filter=upcoming`, `?filter=completed` or `?filter=archived` to narrow the list. The default timeline shows all active celebrations, including those without dates.
+
+Only Admins and Managers can create, edit, archive and restore celebrations in their wedding. Event fields include `name`, `date`, `time`, `endTime`, `venue`, `address`, `mapsLink`, `description`, `dressCode` and `notes`. Use null for undecided dates and times and empty strings for blank text. A date is required for a start time. An end time must follow the start time on the same day. Schedule summaries omit addresses, map links, descriptions, dress codes and private notes. These fields are available on the authenticated celebration detail only.
+
+For celebration edits, read `version` from `GET /events/{id}` and include it with at least one changed field in `PATCH /events/{id}`. For example, `{"version":3,"venue":"Garden Hall"}` leaves the schedule intact. Omitted fields keep their saved values. Send `"endTime":null` to clear the end time. The server validates the resulting schedule, so clearing a start time also requires clearing any existing end time in the same request.
+
+Creating a celebration returns version 0. Each successful edit returns the incremented version. Archiving and restoring also advance it. A missing version fails validation with HTTP 400. A stale edit returns `409 EVENT_CHANGED`. Fetch the latest details and resolve any conflicting fields before saving again.
 
 Workspace mutations require a matching Origin. POST and PATCH take up to 16,000 bytes of UTF-8 JSON, including `{}` for actions with no fields. Larger bodies receive HTTP 413 even when streamed. The member and invitation targets are their respective record IDs. Errors have the shape `{error:{code,message}}`. Pages use server services directly for reads, including invitation review.
 

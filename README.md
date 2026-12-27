@@ -4,7 +4,7 @@ Plan Your Wedding Together
 
 Vivahly, previously called Wedora and Make My Marriage, is a shared workspace for families planning Indian weddings. Planned features include guest management, expense tracking, vendor coordination and photo sharing.
 
-Members can create a wedding, schedule celebrations and invite family by email. Better Auth handles email and password registration, sign-in, verification and sign-out. MongoDB stores the private workspace.
+Wedding Admins and Managers can create, edit, archive and restore celebrations. Members can view them. Admins can also invite family by email. Better Auth handles email and password registration, sign-in, verification and sign-out. MongoDB stores the private workspace.
 
 ## Local development
 
@@ -56,7 +56,7 @@ With dependencies installed, run `npm run review` and open [127.0.0.1:3100](http
 For Resend testing, put `RESEND_API_KEY`, `RESEND_FROM_EMAIL=onboarding@resend.dev` and `WEDORA_LOCAL_MAIL=false` in `.env`. This [test sender](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) only reaches the address registered with Resend. Optionally set `RESEND_TEST_RECIPIENT` to that address to catch mistakes before saving invitations. Use another address for the wedding Admin. Restart after changing settings.
 
 1. Register, then sign in. Choose **Create a wedding**, enter both names, pick a date or mark it undecided, and choose celebrations. Try adding a custom event.
-2. Open the dashboard. Edit details, add a celebration and open its card. Reload to check persistence.
+2. Open the dashboard and follow a reminder to fill in a missing date or venue. Under **Celebrations**, switch between Timeline and Grid, open a celebration, edit its details and reload. Archive it from the actions menu, then restore it from **Archived**.
 3. Under **Family & members**, invite your Resend account address. Open **View invitation** from the email in a private window on the computer running Wedora. Register and sign in there with the invited address.
 4. Request verification and open **Verify email** in the same private window. Accept the invitation. Check both workspaces, change the role as Admin and remove the collaborator. Try a fresh invitation to test decline, resend or revoke.
 5. To test pasted links, sign in with an unassigned account and choose **Join a wedding**. Paste the entire URL from its invitation.
