@@ -84,7 +84,10 @@ export function bySchedule(a: Pick<ScheduleItem, "date" | "time">, b: Pick<Sched
   const key = (e: typeof a) => (e.date ?? "9999-99-99") + (e.time ?? "24:00");
   return key(a).localeCompare(key(b));
 }
-export function isCompleted(event: ScheduleItem, now: ReturnType<typeof weddingClock>) {
+export function isCompleted(
+  event: Pick<ScheduleItem, "date" | "time" | "endTime">,
+  now: ReturnType<typeof weddingClock>,
+) {
   const until = event.endTime ?? event.time ?? "23:59";
   return !!event.date && (event.date < now.date || (event.date === now.date && until < now.time));
 }

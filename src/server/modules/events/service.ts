@@ -133,7 +133,7 @@ type SummaryRow = {
   end_time?: string | null;
   venue: { name: string };
 };
-function summary(e: SummaryRow): ScheduleItem {
+export function scheduleItem(e: SummaryRow): ScheduleItem {
   return {
     id: e._id.toHexString(),
     name: e.name,
@@ -152,7 +152,7 @@ export async function readCelebrations(
     .find({ wedding_id, status }, { projection: { name: 1, date: 1, time: 1, end_time: 1, "venue.name": 1 } })
     .sort({ created_at: 1, _id: 1 })
     .toArray();
-  return rows.map(summary);
+  return rows.map(scheduleItem);
 }
 
 export async function readCelebration({ wedding_id }: ActiveMember, id: string): Promise<Celebration | null> {
@@ -160,7 +160,7 @@ export async function readCelebration({ wedding_id }: ActiveMember, id: string):
   const e = await events.findOne({ wedding_id, _id: objectId(id), status: "active" });
   return (
     e && {
-      ...summary(e),
+      ...scheduleItem(e),
       version: e.version ?? 0,
       address: e.venue.address ?? "",
       mapsLink: e.venue.maps_link ?? "",

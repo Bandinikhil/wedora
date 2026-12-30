@@ -145,8 +145,8 @@ export function MemberDialog({
                   <strong className="block text-label-lg capitalize">{role}</strong>
                   <span className="text-body-sm text-on-surface-muted">
                     {role === "manager"
-                      ? "Create, edit, archive and restore celebrations."
-                      : "View shared wedding plans and celebrations."}
+                      ? "Manage celebrations, guests and RSVPs."
+                      : "View wedding plans, guests and RSVPs."}
                   </span>
                 </span>
               </label>

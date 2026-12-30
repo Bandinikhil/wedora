@@ -8,7 +8,7 @@ import { daysUntil, formatDate, weddingClock, type Profile } from "@/lib/wedding
 import type { DashboardData } from "@/server/modules/dashboard/service";
 
 type Wedding = DashboardData["wedding"];
-type Page = "Overview" | "Celebrations" | "Family & Members";
+type Page = "Overview" | "Celebrations" | "Family & Members" | "Guests & RSVP";
 export function useWeddingClock(initial: ReturnType<typeof weddingClock>) {
   const [now, setNow] = useState(initial);
   useEffect(() => {
@@ -28,7 +28,7 @@ const groups = [
     "Planning",
     ["dashboard", "Overview", "/dashboard"],
     ["celebration", "Celebrations", "/events"],
-    ["group", "Guests & RSVP"],
+    ["group", "Guests & RSVP", "/guests"],
     ["checklist", "Tasks"],
     ["shopping_bag", "Shopping"],
     ["account_balance_wallet", "Budget & Expenses"],
@@ -168,7 +168,7 @@ export function Workspace({
             </button>
             <Brand small />
           </div>
-          <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-3 text-label-lg lg:flex">
+          <nav aria-label="Breadcrumb" className={"hidden min-w-0 items-center gap-3 text-label-lg lg:flex" + (page === "Guests & RSVP" ? " min-h-control" : "")}>
             {page !== "Overview" && (
               <>
                 <Link className="focus-ring text-on-surface-muted" href="/dashboard">

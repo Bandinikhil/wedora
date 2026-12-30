@@ -14,6 +14,8 @@ import {
   type Profile,
   type ScheduleItem,
 } from "@/lib/wedding";
+import { reminderDue } from "@/lib/whatsapp";
+import { canManageGuests } from "@/lib/guests";
 import type { DashboardData } from "@/server/modules/dashboard/service";
 import { Workspace, useWeddingClock } from "@/features/workspace/workspace";
 import { Avatar, heading, Icon, panel, secondary } from "@/features/weddings/shared";
@@ -200,6 +202,7 @@ export function Dashboard({ profile, data }: Props) {
   const router = useRouter();
   const w = data.wedding;
   const events = [...data.events].sort(bySchedule);
+  const attendance = new Map(data.guests.events.map((row) => [row.eventId, row]));
   const admin = w.role === "admin";
   const canManage = canManageCelebrations(w.role);
   const [modal, setModal] = useState<"" | "edit" | "event">("");
@@ -288,6 +291,25 @@ export function Dashboard({ profile, data }: Props) {
         {canManage && <div className="col-span-full grid lg:hidden">{add}</div>}
       </section>
       <Highlights events={events} now={now} canManage={canManage} />
+      <section className={card + " flex flex-wrap items-center justify-between gap-4"}>
+        <div>
+          <h2 className={title}>Guests &amp; RSVP</h2>
+          <p className="mt-1 text-on-surface-muted">
+            {data.guests.parties} {data.guests.parties === 1 ? "party" : "parties"} on the guest list
+          </p>
+          {!!data.guests.invited && <p className="mt-1 text-body-sm text-on-surface-muted">
+            {data.guests.complete} of {data.guests.invited} households fully replied · {data.guests.partial} partial
+          </p>}
+          {canManageGuests(w.role) && !!data.guests.invited && reminderDue(w.date,now.date) &&
+            <Link href="/guests?whatsapp=wedding" className="focus-ring mt-2 inline-flex min-h-control items-center gap-2 rounded-control bg-sage-tint px-3 text-label-lg text-primary-hover">Send wedding reminders <Icon name="arrow_forward"/></Link>}
+        </div>
+        <Link
+          className="focus-ring inline-flex min-h-control items-center gap-2 text-label-lg text-primary"
+          href="/guests"
+        >
+          Open guest list <Icon name="arrow_forward" />
+        </Link>
+      </section>
       <section id="celebrations" className="scroll-mt-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -304,33 +326,41 @@ export function Dashboard({ profile, data }: Props) {
           </Link>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {events.map((e) => (
-            <Link
-              key={e.id}
-              href={"/events/" + e.id}
-              className={
-                panel +
-                " focus-ring flex min-w-0 items-center gap-3 p-4 hover:border-primary sm:flex-col sm:items-stretch"
-              }
-            >
-              <div className="flex items-center justify-between">
-                <EventIcon name={e.name} />
-                <span className="hidden rounded-full bg-warm-surface px-3 py-1 text-label-md sm:block">
-                  {formatDate(e.date)}
+          {events.map((e) => {
+            const counts = attendance.get(e.id);
+            return (
+              <Link
+                key={e.id}
+                href={"/events/" + e.id}
+                className={
+                  panel +
+                  " focus-ring flex min-w-0 items-center gap-3 p-4 hover:border-primary sm:flex-col sm:items-stretch"
+                }
+              >
+                <div className="flex items-center justify-between">
+                  <EventIcon name={e.name} />
+                  <span className="hidden rounded-full bg-warm-surface px-3 py-1 text-label-md sm:block">
+                    {formatDate(e.date)}
+                  </span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-title-md">{e.name}</h3>
+                  <p className="mt-1 text-body-sm text-on-surface-muted">
+                    <span className="sm:hidden">{formatDate(e.date)} · </span>
+                    {timeLabel(e.time)} · {e.venue || "Venue undecided"}
+                  </p>
+                  {data.guests.parties > 0 && counts && (
+                    <p className="mt-2 text-label-md text-primary">
+                      {counts.attending} attending · {counts.pending} pending
+                    </p>
+                  )}
+                </div>
+                <span className="sm:hidden">
+                  <Icon name="chevron_right" />
                 </span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-title-md">{e.name}</h3>
-                <p className="mt-1 text-body-sm text-on-surface-muted">
-                  <span className="sm:hidden">{formatDate(e.date)} · </span>
-                  {timeLabel(e.time)} · {e.venue || "Venue undecided"}
-                </p>
-              </div>
-              <span className="sm:hidden">
-                <Icon name="chevron_right" />
-              </span>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       </section>
       <Family data={data} open={setMemberAction} />

@@ -1,5 +1,7 @@
 import "server-only";
 import type { Db, ObjectId } from "mongodb";
+import type { ShareHistory } from "@/lib/whatsapp";
+import type { GuestDetails, Reply } from "@/lib/guests";
 import type { Role } from "@/lib/wedding";
 import { getDatabase } from "@/server/auth/service";
 
@@ -12,11 +14,18 @@ type WeddingRecord = RecordDates & {
   city: string;
   created_by: ObjectId;
   published: boolean;
+  guest_import_revision?: number;
   invitation_attempts?: Date[];
   status: "active";
 };
 type Scoped = RecordDates & { wedding_id: ObjectId };
-type Member = Scoped & { user_id: ObjectId; role: Role; status: "active" | "removed"; joined_at: Date };
+type Member = Scoped & {
+  guest_write_revision?: number;
+  user_id: ObjectId;
+  role: Role;
+  status: "active" | "removed";
+  joined_at: Date;
+};
 type Event = Scoped & {
   name: string;
   name_key: string;
@@ -31,6 +40,37 @@ type Event = Scoped & {
   notes?: string;
   created_by: ObjectId;
   status: "active" | "archived";
+};
+type GuestRecord = Scoped &
+  GuestDetails & {
+    version: number;
+    phone_key?: string;
+    reply_revision?: number;
+    shared?: ShareHistory;
+    rsvp?: {
+      preparation?: string;
+      whatsapp_hash?: string;
+      token_hash: string;
+      expires_at: Date;
+      event_ids: ObjectId[];
+      attempts: Date[];
+    };
+  };
+type GuestOperation = {
+  wedding_id: ObjectId;
+  member_id: ObjectId;
+  key: string;
+  fingerprint: string;
+  expires_at: Date;
+  result: { id: string; version: number; message: string } | { saved: number };
+};
+type Attendance = Scoped & {
+  guest_id: ObjectId;
+  event_id: ObjectId;
+  rsvp_status: Reply["status"];
+  attendee_count: number;
+  message: string;
+  responded_at: Date | null;
 };
 type Invitation = Scoped & {
   email: string;
@@ -51,6 +91,9 @@ function collections(db: Db) {
     weddings: db.collection<WeddingRecord>("weddings"),
     members: db.collection<Member>("wedding_members"),
     events: db.collection<Event>("events"),
+    guestOperations: db.collection<GuestOperation>("guest_operations"),
+    guests: db.collection<GuestRecord>("guests"),
+    attendance: db.collection<Attendance>("event_attendance"),
     invitations: db.collection<Invitation>("member_invitations"),
   };
 }
@@ -58,8 +101,16 @@ function collections(db: Db) {
 async function initialize() {
   const { db, client } = await getDatabase();
   const sets = collections(db);
-  const { members, weddings, events, invitations } = sets;
+  const { members, weddings, events, invitations, guests, attendance } = sets;
   await Promise.all([
+    sets.guestOperations.createIndex({ wedding_id: 1, member_id: 1, key: 1 }, { unique: true }),
+    sets.guestOperations.createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 }),
+    guests.createIndex({ wedding_id: 1, phone_key: 1 }),
+    guests.createIndex({ wedding_id: 1, name: 1 }),
+    guests.createIndex({ "rsvp.whatsapp_hash": 1 }, { unique: true, sparse: true }),
+    guests.createIndex({ "rsvp.token_hash": 1 }, { unique: true, sparse: true }),
+    attendance.createIndex({ wedding_id: 1, guest_id: 1, event_id: 1 }, { unique: true }),
+    attendance.createIndex({ wedding_id: 1, event_id: 1, rsvp_status: 1 }),
     weddings.createIndex({ slug: 1 }, { unique: true }),
     members.createIndex({ user_id: 1 }, { unique: true, partialFilterExpression: { status: "active" } }),
     members.createIndex({ wedding_id: 1, status: 1 }),

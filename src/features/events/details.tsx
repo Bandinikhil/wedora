@@ -132,6 +132,9 @@ export function EventDetails({ profile, wedding, event: e, adjacent, initial }: 
       <div className="grid items-start gap-5 lg:grid-cols-[7fr_5fr] lg:gap-6">
         <section className={panel + " grid gap-5 p-5 sm:p-6 lg:col-start-2 lg:row-start-1"}>
           <h2 className={subheading}>Event details</h2>
+          <Link href={"/guests?event=" + e.id} className="focus-ring flex min-h-control items-center gap-2 text-label-lg text-primary">
+            <Icon name="group" /> View guests &amp; RSVPs <Icon name="arrow_forward" />
+          </Link>
           <div className="space-y-2 border-t border-outline pt-4">
             <h3 className="flex items-center gap-2 text-title-md">
               <Icon name="calendar_today" />

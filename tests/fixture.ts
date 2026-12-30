@@ -13,7 +13,9 @@ export const test = base.extend<{
   localMail: boolean;
   mockEmail: boolean;
   testRecipient: string;
+  googleContactsId: string;
 }>({
+  googleContactsId: ["", { option: true }],
   testRecipient: ["", { option: true }],
   mockEmail: [false, { option: true }],
   localMail: [true, { option: true }],
@@ -29,7 +31,7 @@ export const test = base.extend<{
     },
     { timeout: 120_000 },
   ],
-  baseURL: async ({ mongo, appOrigin, localMail, mockEmail, testRecipient }, use, testInfo) => {
+  baseURL: async ({ mongo, appOrigin, localMail, mockEmail, testRecipient, googleContactsId }, use, testInfo) => {
     const host = "127.0.0.1";
     const listener = createServer().listen(0, host);
     await once(listener, "listening");
@@ -45,6 +47,7 @@ export const test = base.extend<{
         env: {
           ...process.env,
           NODE_ENV: "production",
+          GOOGLE_CONTACTS_CLIENT_ID: googleContactsId,
           APP_URL: appOrigin ?? origin,
           AUTH_SECRET: randomBytes(32).toString("hex"),
           WEDORA_LOCAL_MAIL: String(localMail),
