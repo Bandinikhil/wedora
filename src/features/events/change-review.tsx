@@ -15,6 +15,8 @@ export const labels: Record<Field, string> = {
   mapsLink: "Google Maps link",
   description: "Description",
   dressCode: "Dress code",
+  streamUrl: "YouTube link",
+  streamState: "Stream status",
   notes: "Private planning notes",
 };
 export const fields = Object.keys(labels) as Field[];
@@ -44,7 +46,12 @@ export function ChangeReview({ original, latest, edits, review }: Props) {
   }
 
   return (
-    <div role="alert" ref={panel} tabIndex={-1} className="mb-4 space-y-3 rounded-md bg-warning-container p-3">
+    <div
+      role="alert"
+      ref={panel}
+      tabIndex={-1}
+      className="mb-4 space-y-3 rounded-md bg-warning-container p-3"
+    >
       <p>This celebration changed. Your draft is still here.</p>
       {changed.map((key) => (
         <div key={key} className="space-y-1">

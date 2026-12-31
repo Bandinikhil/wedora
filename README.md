@@ -2,7 +2,7 @@
 
 Plan Your Wedding Together
 
-Vivahly, previously called Wedora and Make My Marriage, is a shared workspace for families planning Indian weddings. Planned features include guest management, expense tracking, vendor coordination and photo sharing.
+Vivahly, previously called Wedora and Make My Marriage, is a shared workspace for families planning Indian weddings. Families can manage guests and track replies per celebration. They can also share tasks, shopping lists, budgets, expenses, vendor bookings, private PDFs and digital invitations. Try [Nikhil’s Marriage](http://localhost:3000/demo) locally without an account.
 
 Wedding Admins and Managers can create, edit, archive and restore celebrations. Members can view them. Admins can also invite family by email. Better Auth handles email and password registration, sign-in, verification and sign-out. MongoDB stores the private workspace.
 
@@ -27,11 +27,12 @@ npm run lint
 npm run typecheck
 npm run test:auth
 npm run test:wedding
+npm run test:planning
 npm run build
 npm start
 ```
 
-`npm start` serves the production build after `npm run build`. Both test suites build the app and use disposable local MongoDB replica sets with synthetic accounts. The first run downloads a MongoDB binary. Tests use installed Chrome by default. To use Playwright Chromium, run `npx playwright install chromium` and `PLAYWRIGHT_CHANNEL=chromium npm run test:auth`.
+`npm start` serves the production build after `npm run build`. The test suites build the app and use disposable local MongoDB replica sets with synthetic accounts. The first run downloads a MongoDB binary. Tests use installed Chrome by default. To use Playwright Chromium, run `npx playwright install chromium` and `PLAYWRIGHT_CHANNEL=chromium npm run test:auth`.
 
 ## Deploying to Vercel
 
@@ -49,6 +50,23 @@ Start with a protected [Preview deployment](https://vercel.com/docs/deployments/
 
 **Verify before opening access.** A successful build and homepage can hide a failed database connection. In a signed-out browser, `/api/v1/auth/get-session` should return HTTP 200 with `null` and `/dashboard` should redirect to sign-in. Register a test account, sign in, create a wedding, reload it and sign out. Use a controlled second inbox to check invitation and verification links on the same origin. Confirm the tested code is on the production branch and repeat the checks on the production domain.
 
+## Planning and sharing
+
+- Use **Tasks → Use checklist** to start a shared list. Admins and Managers manage tasks, shopping, vendors and documents. Members can update the status of tasks and purchases assigned to them. All active members can view expenses and download documents.
+- Only the Admin changes budgets and expenses. Set one wedding limit, then optional category and celebration limits. These are independent views of the same expenses. Enter the full cost and update the cumulative amount paid as instalments are made. Vendor balances use the higher of the quote and recorded costs, less payments. Enter shopping purchases as expenses to count them in the budget.
+- **Vendors → Discover vendors** opens Google Maps without credentials. For inline search, enable Google Places API (New) and set a server-only `GOOGLE_MAPS_API_KEY`. Search sends the typed service and location to Google. The app keeps the selected place ID for the map link. Planners enter their own business and contact details.
+- **Documents** accepts PDFs up to 3 MB. For deployment set `GCS_BUCKET_NAME` and `GCP_PROJECT_ID` for a private bucket. Configure application default credentials with object read, create, delete and URL signing permissions. Only loopback installations without a bucket store file bytes in MongoDB. Treat attachments as untrusted. The server checks file size and PDF markers and does not scan for malware.
+- Add a YouTube URL and stream status under **Celebrations → Edit → Additional details**. The Admin can preview and publish a digital card under **Invitations**. Guests see selected active celebrations, names, date, city and any enabled location, dress code and video details. Changes to shared fields appear live. Unpublishing revokes invitation links.
+- Share a QR code or link with guests. Use **Guests & RSVP** for each household’s private RSVP link. WhatsApp opens a manual draft. Email and SMS guest previews do not send messages. Family access invitations still use Resend.
+
+## Contact import
+
+Try **Guests & RSVP → Import contacts** with a [sample vCard](tests/fixtures/sample-contacts.vcf) or a Google Contacts vCard export. See [import and assignment](docs/WEDDING_WORKSPACE.md#import-contacts-and-assign-celebrations) and [optional direct Google Contacts setup](docs/WEDDING_WORKSPACE.md#enable-direct-google-contacts-access).
+
+## WhatsApp invitations
+
+Use **Guests & RSVP → WhatsApp** to prepare invitations, follow up on unanswered celebrations or send a general wedding reminder during the preceding three days. Each message requires manual sending. See the [sharing and RSVP guide](docs/WEDDING_WORKSPACE.md#whatsapp-invitations-and-reminders). Use a reachable HTTPS app origin for real guests.
+
 ## Local wedding review
 
 With dependencies installed, run `npm run review` and open [127.0.0.1:3100](http://127.0.0.1:3100). The review server uses a disposable MongoDB replica set and its own auth secret. It loads your email settings and can send real email. The first run may download MongoDB. Stopping the process discards the review database and invalidates its links.
@@ -60,6 +78,7 @@ For Resend testing, put `RESEND_API_KEY`, `RESEND_FROM_EMAIL=onboarding@resend.d
 3. Under **Family & members**, invite your Resend account address. Open **View invitation** from the email in a private window on the computer running Wedora. Register and sign in there with the invited address.
 4. Request verification and open **Verify email** in the same private window. Accept the invitation. Check both workspaces, change the role as Admin and remove the collaborator. Try a fresh invitation to test decline, resend or revoke.
 5. To test pasted links, sign in with an unassigned account and choose **Join a wedding**. Paste the entire URL from its invitation.
+6. Open **Guests & RSVP** and add a household with two celebrations. Use **RSVP link** to create a personalized invitation. Open the link in a private window, choose a different headcount for each event and submit the replies together. Check **RSVP summary** and the dashboard, then disable the link and confirm it no longer opens.
 
 For offline review, run `npm run review -- --local-mail` and use synthetic accounts. Open the links from the newest JSON files in `.next/local-mail/` instead of checking an inbox. These files contain sensitive links and builds clear them. Automated tests always override real credentials.
 

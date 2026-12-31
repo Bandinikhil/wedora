@@ -6,19 +6,19 @@ Wedora brings Indian wedding planning into a shared family workspace for events,
 | --- | --- |
 | Public product | Landing page, email sign-in, create or join a wedding, and an interactive demo called Nikhil's Marriage |
 | Private workspace | The owner and collaborators plan and manage their wedding |
-| Public guest experience | Published wedding site, invitation, RSVP, shared gallery, guest photo upload and event live-stream links without a guest account |
+| Public guest experience | Published invitation, RSVP, shared gallery, guest photo upload and event live-stream links without a guest account |
 
 ## Product rules
 
 - A member account belongs to one wedding in V1. Multiple members collaborate in that wedding. The Admin owns it. All roles can view wedding details, celebrations and active membership. Only the Admin manages wedding settings and family access.
 - Default events are Haldi, Mehndi, Sangeet, Wedding and Reception. Admins and Managers can create custom celebrations and edit, archive or restore any celebration in their wedding.
-- Each wedding has one central guest list. Event attendance and RSVP are recorded as separate event-specific relationships. Guests do not have member accounts.
-- Tasks, shopping, expenses, documents, photos and vendors can reference events where supported. A vendor can serve multiple events. Budget belongs to expenses, photo uploads belong to gallery, and live-stream links belong to events and the public website.
-- Each wedding gets a public site that exposes permitted published content. The gallery is private by default. Scoped links or QR codes support guest access where permitted.
+- Each wedding has one central guest list. Event attendance and RSVP are recorded as separate event-specific relationships. Admins and Managers choose the celebrations for each guest or household and share scoped RSVP links. Members have read access. Guests choose their own headcount for each celebration through the link without a member account.
+- Tasks, shopping, expenses, documents, photos and vendors can reference events where supported. A vendor can serve multiple events. Budget belongs to expenses, photo uploads belong to gallery, and live-stream links belong to events and the published invitation.
+- Each wedding can publish a shared invitation. Household RSVP links remain separate. The gallery is private by default. Scoped links or QR codes support guest access where permitted.
 
 ## Services
 
-Better Auth supports email and password sign-in with MongoDB Atlas. Google OAuth is deferred. Google Places and Maps support vendor discovery. MongoDB Atlas stores application records and metadata. Private Google Cloud Storage holds media and documents accessed through signed URLs. Resend handles member invitations, and guest email, WhatsApp and SMS sending stays mocked in V1. Events can reference YouTube Live URLs.
+Better Auth supports email and password sign-in with MongoDB Atlas. Google sign-in is deferred. Admins and Managers can import contacts from a vCard, a supported device picker or an optional read-only Google Contacts connection, then assign celebrations in bulk. Google Places and Maps support vendor discovery. MongoDB Atlas stores application records and metadata. Private Google Cloud Storage holds media and documents accessed through signed URLs. Resend handles member invitations. Admins and Managers prepare guest invitations and reminders in bulk and send each one manually in WhatsApp. Guest email and SMS sending stays mocked in V1. Events can reference YouTube Live URLs.
 
 V1 excludes AI assistance, vendor marketplace/payments, guest accounts, custom streaming infrastructure, built-in notifications, advanced localization and advanced analytics. CSV import and export are future feature work.
 

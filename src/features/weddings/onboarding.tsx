@@ -202,8 +202,8 @@ export function Onboarding({ profile, userId }: { profile: Profile; userId: stri
                   </div>
                   <div className="mt-5 rounded-md border border-outline bg-warm-surface p-5 text-body-sm">
                     <h2 className="mb-2 text-label-md text-primary">Private by default</h2>Only the family
-                    members you invite can view your planning workspace. Your wedding website stays private
-                    until you choose to share it.
+                    members you invite can view your planning workspace. Your invitation stays private
+                    until you publish it.
                   </div>
                 </aside>
               </div>

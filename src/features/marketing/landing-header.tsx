@@ -7,7 +7,7 @@ import { MobileNavigation } from "./landing-interactions";
 const navigation = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How it works" },
-  { href: "#demo-preview", label: "Demo" },
+  { href: "/demo", label: "Demo" },
 ] as const;
 
 const navigationLink =

@@ -10,7 +10,7 @@ const previewItems = [
   ["event", "Events (5)"],
   ["group", "Guests & RSVP"],
   ["account_balance_wallet", "Budget & Expenses"],
-  ["language", "Wedding Website"],
+  ["checklist", "Tasks"],
 ] as const satisfies ReadonlyArray<readonly [LandingIconName, string]>;
 
 const compactMetrics = [
@@ -187,7 +187,7 @@ export function WorkspacePreview() {
             </h2>
           </div>
           <div className="hidden shrink-0 self-start lg:block">
-            <ButtonLink variant="secondary" href="#sample-wedding">
+            <ButtonLink variant="secondary" href="/demo">
               Explore Nikhil&apos;s Marriage
               <LandingIcon name="arrow_forward" className="text-lg" />
             </ButtonLink>

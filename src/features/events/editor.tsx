@@ -53,8 +53,14 @@ export function EventEditor({ weddingId, event: latest, suggestion, focus, close
 
   function dirty() {
     // Disabled fields are absent from FormData while saving or confirming.
-    return Array.from(form.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[name]") ?? [])
-      .some((el) => el.validity.badInput || el.value !== (event?.[el.name as Field] ?? ""));
+    return Array.from(
+      form.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("[name]") ??
+        [],
+    ).some(
+      (el) =>
+        el.validity.badInput ||
+        el.value !== (event?.[el.name as Field] ?? (el.name === "streamState" ? "Upcoming" : "")),
+    );
   }
   const allowNavigation = useEditorNavigation(dirty, (delta) => {
     if (!pending) setConfirm(delta);
@@ -247,6 +253,22 @@ export function EventEditor({ weddingId, event: latest, suggestion, focus, close
                 {field("description", 1000, "textarea")}
                 {field("dressCode", 180)}
                 {field("notes", 1000, "textarea")}
+                {field("streamUrl", 500, "url")}
+                <label className="text-label-lg">
+                  Stream status
+                  <select
+                    name="streamState"
+                    defaultValue={initial?.streamState ?? "Upcoming"}
+                    className={inputClass + " mt-1"}
+                  >
+                    <option>Upcoming</option>
+                    <option>Live</option>
+                    <option>Recording</option>
+                  </select>
+                </label>
+                <p className="text-body-sm text-on-surface-muted">
+                  Guests can watch when the Admin shares this celebration and enables video links.
+                </p>
               </div>
             </details>
           </fieldset>

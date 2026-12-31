@@ -15,7 +15,7 @@ export function Dialog({
   children: ReactNode;
   close: () => void;
   pending?: boolean;
-  wide?: boolean;
+  wide?: boolean | "large";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -41,7 +41,10 @@ export function Dialog({
       }}
       className={
         "fixed inset-0 m-auto mb-0 max-h-[95dvh] w-full max-w-none rounded-t-xl border border-outline bg-white text-on-surface backdrop:bg-on-surface/40 sm:m-auto sm:rounded-lg " +
-        (wide ? "sm:max-w-[640px] max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none" : "sm:max-w-[480px]")
+        (wide
+          ? "max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none " +
+            (wide === "large" ? "sm:max-w-[960px]" : "sm:max-w-[640px]")
+          : "sm:max-w-[480px]")
       }
     >
       <div

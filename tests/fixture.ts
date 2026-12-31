@@ -12,9 +12,15 @@ export const test = base.extend<{
   appOrigin: string | null;
   localMail: boolean;
   mockEmail: boolean;
+  mockPlaces: boolean;
+  mockStorage: boolean;
   testRecipient: string;
+  googleContactsId: string;
 }>({
+  googleContactsId: ["", { option: true }],
   testRecipient: ["", { option: true }],
+  mockPlaces: [false, { option: true }],
+  mockStorage: [false, { option: true }],
   mockEmail: [false, { option: true }],
   localMail: [true, { option: true }],
   appOrigin: [null, { option: true }],
@@ -29,7 +35,11 @@ export const test = base.extend<{
     },
     { timeout: 120_000 },
   ],
-  baseURL: async ({ mongo, appOrigin, localMail, mockEmail, testRecipient }, use, testInfo) => {
+  baseURL: async (
+    { mongo, appOrigin, localMail, mockEmail, mockPlaces, mockStorage, testRecipient, googleContactsId },
+    use,
+    testInfo,
+  ) => {
     const host = "127.0.0.1";
     const listener = createServer().listen(0, host);
     await once(listener, "listening");
@@ -41,10 +51,21 @@ export const test = base.extend<{
       require.resolve("next/dist/bin/next"),
       ["start", "--hostname", host, "--port", String(address.port)],
       {
-        ...(mockEmail ? { execArgv: ["--import", "./tests/resend-mock.mjs"] } : {}),
+        execArgv: [
+          ...(mockStorage ? ["--import", "./tests/storage-mock.mjs"] : []),
+          ...(mockPlaces ? ["--import", "./tests/places-mock.mjs"] : []),
+          ...(mockEmail ? ["--import", "./tests/resend-mock.mjs"] : []),
+        ],
         env: {
           ...process.env,
           NODE_ENV: "production",
+          GOOGLE_CONTACTS_CLIENT_ID: googleContactsId,
+          GOOGLE_MAPS_API_KEY: mockPlaces ? "places_test_key" : "",
+          GCS_BUCKET_NAME: mockStorage ? "test-pdfs" : "",
+          ...(mockStorage && {
+            MOCK_STORAGE_FILE: testInfo.outputPath("storage.log"),
+            STORAGE_EMULATOR_HOST: "http://127.0.0.1:1",
+          }),
           APP_URL: appOrigin ?? origin,
           AUTH_SECRET: randomBytes(32).toString("hex"),
           WEDORA_LOCAL_MAIL: String(localMail),

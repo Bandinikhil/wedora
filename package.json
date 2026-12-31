@@ -12,15 +12,18 @@
     "start": "next start",
     "review": "npm run build && node scripts/review.mjs",
     "test:auth": "npm run build && playwright test tests/auth.spec.ts --output=.next/auth-test-results",
+    "test:planning": "npm run build && playwright test tests/planning.spec.ts --output=.next/planning-test-results",
     "test:wedding": "npm run build && playwright test tests/wedding.spec.ts --output=.next/wedding-test-results",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.30",
+    "@google-cloud/storage": "^9.1.0",
     "better-auth": "^1.7.30",
     "mongodb": "^7.10.1",
     "next": "16.5.1",
+    "qrcode.react": "^4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",

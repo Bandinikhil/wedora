@@ -39,6 +39,18 @@ function googleMapsLink(value: string) {
     /^\/maps(?:\/|$)/.test(pathname)
   );
 }
+function youtube(value: string) {
+  if (!value) return true;
+  const url = URL.parse(value);
+  if (!url || url.protocol !== "https:" || url.username || url.password || url.port) return false;
+  const { hostname, pathname, searchParams } = url;
+  if (hostname === "youtu.be") return /^\/[A-Za-z0-9_-]{11}$/.test(pathname);
+  return (
+    ["www.youtube.com", "youtube.com", "m.youtube.com"].includes(hostname) &&
+    ((pathname === "/watch" && /^[A-Za-z0-9_-]{11}$/.test(searchParams.get("v") ?? "")) ||
+      /^\/live\/[A-Za-z0-9_-]{11}$/.test(pathname))
+  );
+}
 const eventFields = z.strictObject({
   name: eventName,
   date: z.iso.date().nullable(),
@@ -46,18 +58,21 @@ const eventFields = z.strictObject({
   endTime: wallTime,
   venue: z.string().trim().max(180),
   address: z.string().trim().max(400).optional(),
-  mapsLink: z
+  mapsLink: z.string().trim().max(1500).refine(googleMapsLink, "Enter an HTTPS Google Maps link.").optional(),
+  streamUrl: z
     .string()
     .trim()
-    .max(1500)
-    .refine(googleMapsLink, "Enter an HTTPS Google Maps link.")
+    .max(500)
+    .refine(youtube, "Enter a YouTube watch, live or youtu.be video link.")
     .optional(),
+  streamState: z.enum(["Upcoming", "Live", "Recording"]).optional(),
   description: z.string().trim().max(1000).optional(),
   dressCode: z.string().trim().max(180).optional(),
   notes: z.string().trim().max(1000).optional(),
 });
 
-export const eventPatchSchema = eventFields.partial()
+export const eventPatchSchema = eventFields
+  .partial()
   .extend({ version: z.int().nonnegative() })
   .refine((input) => Object.keys(input).length > 1, "Include at least one field to update.");
 
@@ -84,7 +99,10 @@ export function bySchedule(a: Pick<ScheduleItem, "date" | "time">, b: Pick<Sched
   const key = (e: typeof a) => (e.date ?? "9999-99-99") + (e.time ?? "24:00");
   return key(a).localeCompare(key(b));
 }
-export function isCompleted(event: ScheduleItem, now: ReturnType<typeof weddingClock>) {
+export function isCompleted(
+  event: Pick<ScheduleItem, "date" | "time" | "endTime">,
+  now: ReturnType<typeof weddingClock>,
+) {
   const until = event.endTime ?? event.time ?? "23:59";
   return !!event.date && (event.date < now.date || (event.date === now.date && until < now.time));
 }
