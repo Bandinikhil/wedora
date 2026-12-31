@@ -10,7 +10,7 @@
 | 4 | Implemented for review | Tasks, shopping, expenses and budgets |
 | 5 | Implemented for review | Vendors and documents |
 | 6 | Implemented for review | Shareable digital invitations |
-| 7 | Partial | YouTube streams and recordings implemented. Gallery and photo uploads deferred. |
+| 7 | Implemented for local review | YouTube streams and recordings, private [gallery](GALLERY_PLAN.md), guest contributions and selected sharing. Gallery access remains disabled on Vercel. |
 | 8 | In progress | Landing page, interactive demo and module tests implemented. Production review and deployment remain. |
 
 Test each feature as it lands and populate the dashboard as its underlying modules become available. Track unresolved choices in [ADR 0001](adr/0001-full-stack-nextjs.md).

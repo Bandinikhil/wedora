@@ -69,7 +69,7 @@ export function rsvpEndpoint<P>(handler: (params: P, body: unknown) => Promise<u
   return handle<P>(async (_, params, body) => handler(params, await body()), 200, rsvpByteLimit);
 }
 
-function handle<P>(
+export function handle<P>(
   handler: (request: Request, params: P, body: () => Promise<unknown>) => Promise<unknown>,
   status: number,
   limit = 16000,

@@ -37,7 +37,7 @@ const groups = [
   [
     "Wedding experience",
     ["mail", "Invitations", "/invitations"],
-    ["photo_library", "Gallery"],
+    ["photo_library", "Gallery", "/gallery"],
     ["folder", "Documents", "/documents"],
   ],
   [

@@ -13,6 +13,7 @@ export const test = base.extend<{
   localMail: boolean;
   mockEmail: boolean;
   mockPlaces: boolean;
+  galleryPort: string;
   mockStorage: boolean;
   testRecipient: string;
   googleContactsId: string;
@@ -20,6 +21,7 @@ export const test = base.extend<{
   googleContactsId: ["", { option: true }],
   testRecipient: ["", { option: true }],
   mockPlaces: [false, { option: true }],
+  galleryPort: ["", { option: true }],
   mockStorage: [false, { option: true }],
   mockEmail: [false, { option: true }],
   localMail: [true, { option: true }],
@@ -36,7 +38,17 @@ export const test = base.extend<{
     { timeout: 120_000 },
   ],
   baseURL: async (
-    { mongo, appOrigin, localMail, mockEmail, mockPlaces, mockStorage, testRecipient, googleContactsId },
+    {
+      mongo,
+      appOrigin,
+      localMail,
+      mockEmail,
+      mockPlaces,
+      mockStorage,
+      galleryPort,
+      testRecipient,
+      googleContactsId,
+    },
     use,
     testInfo,
   ) => {
@@ -59,6 +71,12 @@ export const test = base.extend<{
         env: {
           ...process.env,
           NODE_ENV: "production",
+          R2_ACCOUNT_ID: "0".repeat(32),
+          R2_GALLERY_ENABLED: "true",
+          R2_BUCKET_NAME: galleryPort ? "gallery-test" : "wedora-gallery-dev",
+          GALLERY_EMULATOR_PORT: galleryPort,
+          R2_ACCESS_KEY_ID: "test",
+          R2_SECRET_ACCESS_KEY: "test",
           GOOGLE_CONTACTS_CLIENT_ID: googleContactsId,
           GOOGLE_MAPS_API_KEY: mockPlaces ? "places_test_key" : "",
           GCS_BUCKET_NAME: mockStorage ? "test-pdfs" : "",
