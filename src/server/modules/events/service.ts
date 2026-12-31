@@ -85,6 +85,8 @@ export async function saveEvent(
           ...(patch.address !== undefined && { "venue.address": patch.address }),
           ...(patch.mapsLink !== undefined && { "venue.maps_link": patch.mapsLink }),
           ...(patch.description !== undefined && { description: patch.description }),
+          ...(patch.streamUrl !== undefined && { stream_url: patch.streamUrl }),
+          ...(patch.streamState !== undefined && { stream_state: patch.streamState }),
           ...(patch.notes !== undefined && { notes: patch.notes }),
           ...(patch.dressCode !== undefined && { dress_code: patch.dressCode }),
           updated_at: new Date(),
@@ -101,6 +103,8 @@ export async function saveEvent(
     time: input.time,
     end_time: input.endTime,
     description: input.description ?? "",
+    stream_url: input.streamUrl ?? "",
+    stream_state: input.streamState ?? "Upcoming",
     notes: input.notes ?? "",
     dress_code: input.dressCode ?? "",
     venue: { name: input.venue, address: input.address ?? "", maps_link: input.mapsLink ?? "" },
@@ -166,6 +170,8 @@ export async function readCelebration({ wedding_id }: ActiveMember, id: string):
       mapsLink: e.venue.maps_link ?? "",
       description: e.description ?? "",
       dressCode: e.dress_code ?? "",
+      streamUrl: e.stream_url ?? "",
+      streamState: e.stream_state ?? "Upcoming",
       notes: e.notes ?? "",
     }
   );

@@ -132,7 +132,10 @@ export function EventDetails({ profile, wedding, event: e, adjacent, initial }: 
       <div className="grid items-start gap-5 lg:grid-cols-[7fr_5fr] lg:gap-6">
         <section className={panel + " grid gap-5 p-5 sm:p-6 lg:col-start-2 lg:row-start-1"}>
           <h2 className={subheading}>Event details</h2>
-          <Link href={"/guests?event=" + e.id} className="focus-ring flex min-h-control items-center gap-2 text-label-lg text-primary">
+          <Link
+            href={"/guests?event=" + e.id}
+            className="focus-ring flex min-h-control items-center gap-2 text-label-lg text-primary"
+          >
             <Icon name="group" /> View guests &amp; RSVPs <Icon name="arrow_forward" />
           </Link>
           <div className="space-y-2 border-t border-outline pt-4">
@@ -171,6 +174,35 @@ export function EventDetails({ profile, wedding, event: e, adjacent, initial }: 
           </div>
         </section>
         <div className="grid gap-5 lg:col-start-1 lg:row-start-1 lg:gap-6">
+          <section className={panel + " p-5 sm:p-6"}>
+            <h2 className={subheading}>Planning</h2>
+            <div className="mt-2 flex flex-wrap gap-x-5">
+              {["Tasks", "Shopping", "Expenses", "Vendors", "Documents"].map((label) => (
+                <Link
+                  key={label}
+                  href={"/" + label.toLowerCase() + "?event=" + e.id}
+                  className="focus-ring inline-flex min-h-control items-center gap-1 text-label-lg text-primary"
+                >
+                  {label} <Icon name="arrow_forward" size={16} />
+                </Link>
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-outline pt-3">
+              {e.streamUrl ? (
+                <a
+                  className="focus-ring text-primary underline"
+                  target="_blank"
+                  rel="noreferrer"
+                  href={e.streamUrl}
+                >
+                  {e.streamState} · YouTube ↗
+                </a>
+              ) : (
+                <span>No live stream added</span>
+              )}
+              {action("streamUrl", e.streamUrl ? "Edit stream" : "Add live stream")}
+            </div>
+          </section>
           {sections.map(([key, title, cta, hint]) => (
             <section
               key={key}

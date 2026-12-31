@@ -2,7 +2,7 @@
 
 The landing page at `/` and email sign-in at `/sign-in` are implemented. Registration at `/sign-in?mode=signup` leads to the same sign-in prompt at `/sign-in?mode=registered` for new and existing addresses. Sign-in preserves validated invitation paths. Otherwise `/dashboard` resolves the session and directs accounts without a wedding to `/onboarding`. Signed-in visitors can also open the workspace from the homepage.
 
-Implemented private pages include `/onboarding` (welcome, details, celebrations, created and join steps), `/join/[token]`, `/dashboard`, `/events`, `/events/[eventId]`, `/guests`, `/rsvp` and `/settings/members`. Admins and Managers can open the celebration editor at `/events/[eventId]?edit=1`. Wedding edits at `/dashboard?edit=1` and invitations at `/settings/members?invite=1` remain Admin-only. The slug displayed as `/w/[slug]` is reserved for later publishing.
+Implemented private pages include `/onboarding` (welcome, details, celebrations, created and join steps), `/join/[token]`, `/dashboard`, `/events`, `/events/[eventId]`, `/guests`, `/rsvp` and `/settings/members`. Admins and Managers can open the celebration editor at `/events/[eventId]?edit=1`. Wedding edits at `/dashboard?edit=1` and invitations at `/settings/members?invite=1` remain Admin-only. All mapped private pages except Gallery are implemented. The Admin can publish a general invitation separately from personal RSVP links. Photo and gallery links are deferred.
 
 ## Full product map
 
@@ -12,11 +12,10 @@ App Router group names in parentheses are omitted from URLs.
 | --- | --- |
 | Marketing `(marketing)` | `/`, `/demo` |
 | Auth and onboarding `(auth)` | `/sign-in`, `/onboarding`, `/join/[token]` |
-| Private workspace `(workspace)` | `/dashboard`, `/events`, `/events/[eventId]`, `/guests`, `/rsvp`, `/tasks`, `/shopping`, `/expenses`, `/vendors`, `/vendors/discover`, `/vendors/[vendorId]`, `/invitations`, `/website`, `/gallery`, `/documents`, `/settings`, `/settings/members` |
-| Public wedding site `(guest)` | `/w/[slug]` with event, venue and map, gallery, and live-stream sections |
+| Private workspace `(workspace)` | `/dashboard`, `/events`, `/events/[eventId]`, `/guests`, `/rsvp`, `/tasks`, `/shopping`, `/expenses`, `/vendors`, `/vendors/discover`, `/vendors/[vendorId]`, `/invitations`, `/gallery`, `/documents`, `/settings`, `/settings/members` |
 | Scoped guest links `(guest)` | `/invitation/[token]`, `/rsvp/[token]`, `/photo-upload/[token]`, `/gallery/[token]` |
 
-Access checks must protect workspace pages, including `/rsvp` and `/gallery`, through member authentication and wedding authorization. Their token-scoped guest equivalents require server-side token checks. The established public wedding path is `/w/[slug]`.
+Access checks must protect workspace pages, including `/rsvp` and `/gallery`, through member authentication and wedding authorization. Their token-scoped guest equivalents require server-side token checks.
 
 ## API families
 
@@ -49,7 +48,7 @@ Better Auth handles `/api/v1/auth/[...all]`, including `sign-up/email`, `sign-in
 
 The private `/events` page reads active and archived summaries directly from server services. Use `?view=grid` for cards and `?filter=upcoming`, `?filter=completed` or `?filter=archived` to narrow the list. The default timeline shows all active celebrations, including those without dates.
 
-Only Admins and Managers can create, edit, archive and restore celebrations in their wedding. Event fields include `name`, `date`, `time`, `endTime`, `venue`, `address`, `mapsLink`, `description`, `dressCode` and `notes`. Use null for undecided dates and times and empty strings for blank text. A date is required for a start time. An end time must follow the start time on the same day. Schedule summaries omit addresses, map links, descriptions, dress codes and private notes. These fields are available on the authenticated celebration detail only.
+Only Admins and Managers can create, edit, archive and restore celebrations in their wedding. Event fields include `name`, `date`, `time`, `endTime`, `venue`, `address`, `mapsLink`, `description`, `dressCode` and `notes`. Use null for undecided dates and times and empty strings for blank text. A date is required for a start time. An end time must follow the start time on the same day. A celebration also accepts an optional YouTube `streamUrl` and `streamState` of Upcoming, Live or Recording. Schedule summaries omit addresses, map links, descriptions, dress codes and private notes. The Admin may share venues, addresses, maps, dress codes and video links on selected published celebrations. Notes and descriptions remain private.
 
 For celebration edits, read `version` from `GET /events/{id}` and include it with at least one changed field in `PATCH /events/{id}`. For example, `{"version":3,"venue":"Garden Hall"}` leaves the schedule intact. Omitted fields keep their saved values. Send `"endTime":null` to clear the end time. The server validates the resulting schedule, so clearing a start time also requires clearing any existing end time in the same request.
 
@@ -77,11 +76,23 @@ Use the current guest `version` for every change, including links and replies. S
 
 Send `action` of `issue` or `revoke` with the version to the link endpoint. Issuing returns the URL once. The public page `/rsvp/[token]` accepts one or more replies through `POST /api/v1/public/rsvp/{token}`. Send the current `version` and a `replies` array. Each entry includes a distinct `eventId`, `status` (accepted or declined), `attendeeCount` and an optional `message`. Accepted replies require a positive whole number chosen by the guest. Declines require zero. The route checks Origin and the token scope for every event. A completed celebration returns 409 and prevents the entire submission. It saves changes together and retains any omitted replies or blank messages. This endpoint accepts up to 640,000 UTF-8 bytes with at most 500 characters per note. No member session is required. See [workspace notes](WEDDING_WORKSPACE.md) for expiry and access rules.
 
-### Future API work
+### Planning and guest pages
 
-- Tasks, shopping, and expenses and budget summary
-- Vendors and event links, invitations and publishing
-- Photos and signed upload/download URLs, and documents
-- Public wedding, invitation and photo-upload endpoints
+All paths below are under `/api/v1`. See [planning contracts](../src/lib/planning.ts) and [publication settings](../src/lib/experience.ts).
 
-Use the original API Design as the baseline for remaining API paths. Reconcile the shared-gallery token API before implementing those endpoints.
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET, POST | `/weddings/{id}/{kind}` | List or create tasks, shopping, expenses, budgets, vendors or documents |
+| GET, PATCH, DELETE | `/{kind}/{id}` | Read, update or remove one record. Include version in the PATCH body or DELETE query. |
+| POST | `/weddings/{id}/tasks/checklist` | Add selected checklist indexes, skipping existing names |
+| GET | `/weddings/{id}/budget/summary` | Limits, commitments, payments, outstanding amounts and breakdowns |
+| POST | `/vendors/search` | Search Google Places by query and location when configured |
+| GET | `/documents/{id}/download` | Authorize each request, then redirect to a two-minute signed GCS URL or return a local attachment |
+| GET, PATCH | `/weddings/{id}/invitations` | Preview, save, publish or unpublish one invitation design per wedding |
+| GET | `/public/invitation/{token}` | Published fields only. Missing or unpublished returns 404. |
+
+Planning amounts are integer paise. Submit the fields for the corresponding kind. The route supplies the kind. Vendors accept a full `eventIds` list. Other records have a single optional `eventId`. Expense payments are cumulative. Budgets with neither event nor category apply to the whole wedding. An optional UUID Idempotency-Key protects non-document creates against retries while the record exists. Document creation takes a base64 `pdf` and metadata up to 4,016,000 JSON bytes total. PDF replacement requires a new document. Unlink dependent records before deleting a vendor or expense.
+
+Deleting a document immediately blocks new downloads through the app. Local PDF bytes and metadata change in one transaction. Cloud deletions are queued in `pdf_cleanup` and attempted after the response. Failed attempts become eligible again after one minute. Loading a dashboard or list that includes documents retries up to five eligible jobs for that wedding. Interrupted uploads become eligible after one hour. Cleanup for an inactive wedding waits for the next visit.
+
+The planning collection indexes wedding, kind and creation date. Writes check active enrollment and serialize linked changes within one wedding transaction. Admins and Managers manage tasks, shopping, vendors and documents. Members can PATCH just the status of assigned tasks and shopping. Only Admins manage expenses, budgets and invitation publication. Public invitations use a separate purpose-specific token digest. Unpublishing removes the digest and nonce. Unpublishing drops archived celebrations even if the editor was open before archiving. Invitation settings and version are stored on the wedding. See [local setup](../README.md#planning-and-sharing).

@@ -14,6 +14,7 @@ import {
   type Profile,
   type ScheduleItem,
 } from "@/lib/wedding";
+import { money } from "@/lib/planning";
 import { reminderDue } from "@/lib/whatsapp";
 import { canManageGuests } from "@/lib/guests";
 import type { DashboardData } from "@/server/modules/dashboard/service";
@@ -202,6 +203,7 @@ export function Dashboard({ profile, data }: Props) {
   const router = useRouter();
   const w = data.wedding;
   const events = [...data.events].sort(bySchedule);
+  const { tasks, shopping, finance, vendors } = data.planning;
   const attendance = new Map(data.guests.events.map((row) => [row.eventId, row]));
   const admin = w.role === "admin";
   const canManage = canManageCelebrations(w.role);
@@ -290,6 +292,55 @@ export function Dashboard({ profile, data }: Props) {
         </div>
         {canManage && <div className="col-span-full grid lg:hidden">{add}</div>}
       </section>
+      <section aria-label="Planning progress" className="grid gap-3 grid-cols-2 xl:grid-cols-4">
+        {[
+          [
+            "/tasks",
+            "Tasks",
+            "checklist",
+            tasks.open + " open",
+            tasks.overdue ? tasks.overdue + " overdue" : tasks.next || "View checklist",
+            "bg-sage-tint",
+          ],
+          [
+            "/shopping",
+            "Shopping",
+            "shopping_bag",
+            shopping.bought + " of " + shopping.total + " bought",
+            money(shopping.actual) + " spent",
+            "bg-rose-tint",
+          ],
+          [
+            "/expenses",
+            "Budget & Expenses",
+            "account_balance_wallet",
+            money(finance.paid) + " paid",
+            finance.remaining === null ? "Budget unset" : money(finance.remaining) + " remaining",
+            "bg-champagne",
+          ],
+          [
+            "/vendors",
+            "Vendors",
+            "storefront",
+            vendors.booked + " booked",
+            vendors.total + " vendors",
+            "bg-lavender-mist",
+          ],
+        ].map(([href, label, icon, value, note, tint]) => (
+          <Link
+            key={href}
+            href={href}
+            className={"focus-ring min-w-0 rounded-lg p-4 hover:ring-1 hover:ring-primary " + tint}
+          >
+            <span className="flex items-center gap-2 text-label-lg">
+              <Icon name={icon} />
+              {label}
+            </span>
+            <span className="mt-3 block text-title-md">{value}</span>
+            <span className="mt-1 block truncate text-body-sm text-on-surface-muted">{note}</span>
+          </Link>
+        ))}
+      </section>
       <Highlights events={events} now={now} canManage={canManage} />
       <section className={card + " flex flex-wrap items-center justify-between gap-4"}>
         <div>
@@ -297,11 +348,20 @@ export function Dashboard({ profile, data }: Props) {
           <p className="mt-1 text-on-surface-muted">
             {data.guests.parties} {data.guests.parties === 1 ? "party" : "parties"} on the guest list
           </p>
-          {!!data.guests.invited && <p className="mt-1 text-body-sm text-on-surface-muted">
-            {data.guests.complete} of {data.guests.invited} households fully replied · {data.guests.partial} partial
-          </p>}
-          {canManageGuests(w.role) && !!data.guests.invited && reminderDue(w.date,now.date) &&
-            <Link href="/guests?whatsapp=wedding" className="focus-ring mt-2 inline-flex min-h-control items-center gap-2 rounded-control bg-sage-tint px-3 text-label-lg text-primary-hover">Send wedding reminders <Icon name="arrow_forward"/></Link>}
+          {!!data.guests.invited && (
+            <p className="mt-1 text-body-sm text-on-surface-muted">
+              {data.guests.complete} of {data.guests.invited} households fully replied · {data.guests.partial}{" "}
+              partial
+            </p>
+          )}
+          {canManageGuests(w.role) && !!data.guests.invited && reminderDue(w.date, now.date) && (
+            <Link
+              href="/guests?whatsapp=wedding"
+              className="focus-ring mt-2 inline-flex min-h-control items-center gap-2 rounded-control bg-sage-tint px-3 text-label-lg text-primary-hover"
+            >
+              Send wedding reminders <Icon name="arrow_forward" />
+            </Link>
+          )}
         </div>
         <Link
           className="focus-ring inline-flex min-h-control items-center gap-2 text-label-lg text-primary"

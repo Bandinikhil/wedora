@@ -45,6 +45,7 @@ export function DetailsForm({
         </span>
         <input
           className={inputClass}
+          disabled={pending}
           required={key !== "city"}
           maxLength={limit}
           placeholder={placeholder}
@@ -86,7 +87,7 @@ export function DetailsForm({
           type="date"
           className={inputClass}
           required={value.date !== null}
-          disabled={value.date === null}
+          disabled={pending || value.date === null}
           value={value.date ?? ""}
           onChange={(e) => change("date", e.target.value)}
         />
@@ -94,6 +95,7 @@ export function DetailsForm({
       <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
         <input
           type="checkbox"
+          disabled={pending}
           className="size-4 accent-primary"
           checked={value.date === null}
           onChange={(e) => change("date", e.target.checked ? null : "")}

@@ -161,8 +161,8 @@ export function Invitation({
                   <Icon name="info" />
                 </span>
                 {details.role === "manager"
-                  ? "As a manager, you can create, edit, archive and restore celebrations, manage guests and RSVPs, and view wedding details and active family members."
-                  : "As a member, you can view the wedding details, celebrations, guests, RSVPs and active family members."}
+                  ? "As a manager, you can create, edit, archive and restore celebrations, manage guests, tasks, shopping, vendors and documents, and view expenses."
+                  : "As a member, you can view the wedding details, celebrations, guests, RSVPs, expenses and documents. You can update the status of tasks and shopping assigned to you."}
               </p>
               <div className="mt-5 grid gap-3 sm:grid-cols-2 md:mt-8">
                 <Button disabled={pending} onClick={() => respond("accept")}>

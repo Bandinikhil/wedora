@@ -8,7 +8,7 @@ import { daysUntil, formatDate, weddingClock, type Profile } from "@/lib/wedding
 import type { DashboardData } from "@/server/modules/dashboard/service";
 
 type Wedding = DashboardData["wedding"];
-type Page = "Overview" | "Celebrations" | "Family & Members" | "Guests & RSVP";
+type Page = Exclude<(typeof groups)[number][number], string>[1];
 export function useWeddingClock(initial: ReturnType<typeof weddingClock>) {
   const [now, setNow] = useState(initial);
   useEffect(() => {
@@ -29,22 +29,21 @@ const groups = [
     ["dashboard", "Overview", "/dashboard"],
     ["celebration", "Celebrations", "/events"],
     ["group", "Guests & RSVP", "/guests"],
-    ["checklist", "Tasks"],
-    ["shopping_bag", "Shopping"],
-    ["account_balance_wallet", "Budget & Expenses"],
-    ["storefront", "Vendors"],
+    ["checklist", "Tasks", "/tasks"],
+    ["shopping_bag", "Shopping", "/shopping"],
+    ["account_balance_wallet", "Budget & Expenses", "/expenses"],
+    ["storefront", "Vendors", "/vendors"],
   ],
   [
     "Wedding experience",
-    ["mail", "Invitations"],
-    ["language", "Wedding Website"],
+    ["mail", "Invitations", "/invitations"],
     ["photo_library", "Gallery"],
-    ["folder", "Documents"],
+    ["folder", "Documents", "/documents"],
   ],
   [
     "Workspace",
     ["manage_accounts", "Family & Members", "/settings/members"],
-    ["settings", "Settings", "/dashboard?edit=1"],
+    ["settings", "Settings", "/settings"],
   ],
 ] as const;
 type Shell = { profile: Profile; wedding: Wedding; today: string; page: Page };
@@ -168,7 +167,13 @@ export function Workspace({
             </button>
             <Brand small />
           </div>
-          <nav aria-label="Breadcrumb" className={"hidden min-w-0 items-center gap-3 text-label-lg lg:flex" + (page === "Guests & RSVP" ? " min-h-control" : "")}>
+          <nav
+            aria-label="Breadcrumb"
+            className={
+              "hidden min-w-0 items-center gap-3 text-label-lg lg:flex" +
+              (page === "Guests & RSVP" ? " min-h-control" : "")
+            }
+          >
             {page !== "Overview" && (
               <>
                 <Link className="focus-ring text-on-surface-muted" href="/dashboard">
@@ -179,8 +184,11 @@ export function Workspace({
             )}
             {detail ? (
               <>
-                <Link href="/events" className="focus-ring text-on-surface-muted">
-                  Celebrations
+                <Link
+                  href={page === "Vendors" ? "/vendors" : "/events"}
+                  className="focus-ring text-on-surface-muted"
+                >
+                  {page}
                 </Link>
                 <span>/</span>
                 <span className="truncate">{detail}</span>

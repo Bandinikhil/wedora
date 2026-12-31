@@ -36,8 +36,8 @@ const features = [
     title: "Family tasks & shopping lists",
     description:
       "Assign tasks to family members with due dates. Keep wedding shopping organized in its own list.",
-    mobileTitle: "Automatic wedding website",
-    mobileDescription: "Share invitations, RSVPs, and QR photo upload links guests can open without signing in.",
+    mobileTitle: "Digital invitations",
+    mobileDescription: "Share invitations, RSVPs, and QR codes guests can open without signing in.",
   },
 ] satisfies ReadonlyArray<{
   icon: LandingIconName;
@@ -52,8 +52,8 @@ const steps = [
   {
     title: "Create your wedding",
     description:
-      "Sign in with your email, add couple names and an optional date, and get your default events and public website link.",
-    mobileDescription: "Sign in with your email and set up your couple workspace and wedding website.",
+      "Sign in with your email, add your names and an optional date, then choose your celebrations.",
+    mobileDescription: "Sign in with your email and choose your celebrations.",
   },
   {
     title: "Plan together",
@@ -64,8 +64,8 @@ const steps = [
   {
     title: "Share with guests",
     description:
-      "Publish digital invitations, event-specific RSVP links, and QR photo upload pages guests can open without an account.",
-    mobileDescription: "Publish your invitation, event schedule, and private QR photo upload link.",
+      "Publish digital invitations, event-specific RSVP links, and QR codes guests can open without an account.",
+    mobileDescription: "Publish your invitation, event schedule, and QR code.",
   },
 ];
 
@@ -98,8 +98,8 @@ function Hero({ user }: LandingPageProps) {
         </h1>
         <p className="max-w-prose text-body-md text-pretty text-on-surface-muted lg:text-body-lg">
           <ResponsiveCopy
-            mobile="Plan every Indian wedding ceremony together, from Haldi and Mehndi guest lists to INR budgets and a shareable wedding website."
-            desktop="Plan every ceremony from Haldi and Mehndi to Sangeet and Reception in one calm workspace. Invite family collaborators, track event-specific RSVPs, manage INR budgets, and publish a timeless wedding website for your guests."
+            mobile="Plan every Indian wedding ceremony together, from Haldi and Mehndi guest lists to INR budgets and shareable invitations."
+            desktop="Plan every ceremony from Haldi and Mehndi to Sangeet and Reception in one calm workspace. Invite family collaborators, track event-specific RSVPs, manage INR budgets, and share digital invitations with your guests."
           />
         </p>
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-gutter-md lg:pt-2">
@@ -113,7 +113,7 @@ function Hero({ user }: LandingPageProps) {
           ) : (
             <ButtonLink href="/sign-in?mode=signup" className="lg:px-6">Create your wedding</ButtonLink>
           )}
-          <ButtonLink href="#demo-preview" variant="secondary" className="min-h-11.5! lg:px-6">
+          <ButtonLink href="/demo" variant="secondary" className="min-h-11.5! lg:px-6">
             Explore demo
           </ButtonLink>
         </div>
@@ -207,9 +207,9 @@ function HowItWorks() {
   );
 }
 
-function WeddingWebsite({ signedIn }: { signedIn: boolean }) {
+function WeddingInvitations({ signedIn }: { signedIn: boolean }) {
   return (
-    <section aria-labelledby="website-heading" className="border-t border-outline bg-warm-surface py-8 lg:border-t-0 lg:bg-canvas lg:py-section">
+    <section aria-labelledby="invitation-heading" className="border-t border-outline bg-warm-surface py-8 lg:border-t-0 lg:bg-canvas lg:py-section">
       <div className={`${contentWidth} grid gap-4 lg:grid-cols-2 lg:items-center lg:gap-gutter-xl`}>
         <div className="rounded-md lg:rounded-lg lg:border lg:border-outline lg:bg-surface lg:p-3">
           <Image
@@ -220,17 +220,17 @@ function WeddingWebsite({ signedIn }: { signedIn: boolean }) {
           />
         </div>
         <div className="flex flex-col gap-4">
-          <p className="hidden text-label-md text-primary lg:block">Automatic public wedding website</p>
-          <h2 id="website-heading" className={sectionHeading}>
-            <ResponsiveCopy mobile="Ready to begin?" desktop="A stationery-inspired site at /w/your-names" />
+          <p className="hidden text-label-md text-primary lg:block">Digital invitations</p>
+          <h2 id="invitation-heading" className={sectionHeading}>
+            <ResponsiveCopy mobile="Ready to begin?" desktop="An invitation that feels like you" />
           </h2>
           <p className="hidden max-w-prose text-body-lg text-on-surface-muted lg:block">
-            Publish the events, venues, photos, and YouTube live streams you want guests
-            to see on a mobile-friendly site. Your planning workspace and budgets stay private.
+            Choose a theme and share your celebrations, venues and YouTube live streams
+            with a link or QR code. Your planning workspace and budgets stay private.
           </p>
           <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
             {!signedIn && <ButtonLink href="/sign-in?mode=signup">Create your wedding</ButtonLink>}
-            <a href="#demo-preview" className="focus-ring transition-state hidden min-h-control items-center gap-2 rounded-control px-2 text-label-lg text-primary hover:text-primary-hover lg:inline-flex">
+            <a href="/demo" className="focus-ring transition-state hidden min-h-control items-center gap-2 rounded-control px-2 text-label-lg text-primary hover:text-primary-hover lg:inline-flex">
               Explore demo
               <LandingIcon name="arrow_forward" className="text-lg" />
             </a>
@@ -250,7 +250,7 @@ export function LandingPage({ user }: LandingPageProps) {
         <WorkspacePreview />
         <Features />
         <HowItWorks />
-        <WeddingWebsite signedIn={!!user} />
+        <WeddingInvitations signedIn={!!user} />
       </main>
       <LandingFooter signedIn={!!user} />
     </>

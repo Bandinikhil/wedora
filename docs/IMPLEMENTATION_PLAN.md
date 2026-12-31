@@ -7,10 +7,10 @@
 | 2 | Implemented for review | Wedding creation and joining, dashboard, celebration selection and scheduling, family administration. See [workspace notes](WEDDING_WORKSPACE.md). |
 | 2.5 | Implemented for review | Shared workspace, dashboard reminders, timeline and grid, celebration details, archive and restore. See [workspace notes](WEDDING_WORKSPACE.md). |
 | 3 | Implemented for review | Household guest list, contact import, bulk celebration assignment, event attendance, RSVP summary, private guest reply links, manual WhatsApp invitations and reminders. See [workspace notes](WEDDING_WORKSPACE.md). |
-| 4 | Planned | Tasks, shopping, expenses and budgets |
-| 5 | Planned | Vendors and documents |
-| 6 | Planned | Invitations and public wedding website |
-| 7 | Planned | Gallery, guest uploads and live-stream display |
-| 8 | Planned | Product landing page and demo, broader tests, accessibility, security, performance and deployment |
+| 4 | Implemented for review | Tasks, shopping, expenses and budgets |
+| 5 | Implemented for review | Vendors and documents |
+| 6 | Implemented for review | Shareable digital invitations |
+| 7 | Partial | YouTube streams and recordings implemented. Gallery and photo uploads deferred. |
+| 8 | In progress | Landing page, interactive demo and module tests implemented. Production review and deployment remain. |
 
 Test each feature as it lands and populate the dashboard as its underlying modules become available. Track unresolved choices in [ADR 0001](adr/0001-full-stack-nextjs.md).

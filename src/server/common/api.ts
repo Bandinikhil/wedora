@@ -49,6 +49,7 @@ export function endpoint<P>(
     key: string | null,
   ) => Promise<unknown>,
   status = 200,
+  limit = 16000,
 ) {
   return handle<P>(async (request, params, body) => {
     const user = await identity();
@@ -60,7 +61,7 @@ export function endpoint<P>(
       new URL(request.url).searchParams,
       request.headers.get("Idempotency-Key"),
     );
-  }, status);
+  }, status, limit);
 }
 
 // The public RSVP service authorizes its purpose-specific token on every request.
@@ -84,6 +85,7 @@ function handle<P>(
         return readJson(request, limit);
       };
       const result = await handler(request, await context.params, body);
+      if (result instanceof Response) return result;
       return Response.json(result, { status, headers: { "Cache-Control": "no-store" } });
     } catch (error) {
       if (error instanceof Problem)
