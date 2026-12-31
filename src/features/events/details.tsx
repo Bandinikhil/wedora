@@ -138,6 +138,12 @@ export function EventDetails({ profile, wedding, event: e, adjacent, initial }: 
           >
             <Icon name="group" /> View guests &amp; RSVPs <Icon name="arrow_forward" />
           </Link>
+          <Link
+            href={"/gallery?event=" + e.id}
+            className="focus-ring flex min-h-control items-center gap-2 text-label-lg text-primary"
+          >
+            <Icon name="photo_library" /> View celebration photos <Icon name="arrow_forward" />
+          </Link>
           <div className="space-y-2 border-t border-outline pt-4">
             <h3 className="flex items-center gap-2 text-title-md">
               <Icon name="calendar_today" />

@@ -28,11 +28,16 @@ npm run typecheck
 npm run test:auth
 npm run test:wedding
 npm run test:planning
+npm run test:gallery
 npm run build
 npm start
 ```
 
 `npm start` serves the production build after `npm run build`. The test suites build the app and use disposable local MongoDB replica sets with synthetic accounts. The first run downloads a MongoDB binary. Tests use installed Chrome by default. To use Playwright Chromium, run `npx playwright install chromium` and `PLAYWRIGHT_CHANNEL=chromium npm run test:auth`.
+
+## Private photo gallery
+
+Run `npm run dev`, sign in and open [Gallery](http://localhost:3000/gallery). Select a celebration and choose **Upload photos**. The [gallery guide](docs/GALLERY_PLAN.md) covers R2 settings, local guest link testing, limits and cleanup. Gallery writes require the local development server. Keep `R2_GALLERY_ENABLED=false` on Vercel and keep development keys off the host. The browser tests use a local object store with fake keys.
 
 ## Deploying to Vercel
 

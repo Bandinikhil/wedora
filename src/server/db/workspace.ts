@@ -1,4 +1,5 @@
 import "server-only";
+import type { PhotoRecord, GalleryLink } from "@/server/modules/gallery/records";
 import type { Publication } from "@/lib/experience";
 import type { Item } from "@/lib/planning";
 import type { Binary, Db, ObjectId } from "mongodb";
@@ -19,6 +20,7 @@ type WeddingRecord = RecordDates & {
   invitation?: Publication;
   invite_nonce?: string;
   invite_digest?: string;
+  gallery_revision?: number;
   planning_revision?: number;
   guest_import_revision?: number;
   place_attempts?: Date[];
@@ -27,6 +29,7 @@ type WeddingRecord = RecordDates & {
 };
 type Scoped = RecordDates & { wedding_id: ObjectId };
 type Member = Scoped & {
+  gallery_revision?: number;
   planning_revision?: number;
   guest_write_revision?: number;
   user_id: ObjectId;
@@ -37,6 +40,7 @@ type Member = Scoped & {
 type Event = Scoped & {
   name: string;
   name_key: string;
+  gallery_revision?: number;
   event_type: string;
   version?: number;
   date: Date | null;
@@ -97,6 +101,8 @@ type Invitation = Scoped & {
 
 function collections(db: Db) {
   return {
+    photos: db.collection<PhotoRecord>("photos"),
+    galleryLinks: db.collection<GalleryLink>("gallery_links"),
     plans: db.collection<
       Scoped & {
         item: Item;
@@ -128,6 +134,12 @@ async function initialize() {
   const sets = collections(db);
   const { members, weddings, events, invitations, guests, attendance } = sets;
   await Promise.all([
+    sets.photos.createIndex({ wedding_id: 1, bucket: 1, state: 1, _id: -1 }),
+    sets.photos.createIndex({ wedding_id: 1, bucket: 1, state: 1, event_id: 1, _id: -1 }),
+    sets.photos.createIndex({ wedding_id: 1, bucket: 1, member_id: 1, link_id: 1, key: 1 }, { unique: true }),
+    sets.galleryLinks.createIndex({ digest: 1 }, { unique: true }),
+    sets.galleryLinks.createIndex({ wedding_id: 1, bucket: 1, expires_at: 1 }),
+    sets.galleryLinks.createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 }),
     sets.plans.createIndex(
       { wedding_id: 1, "operation.member": 1, "operation.key": 1 },
       { unique: true, partialFilterExpression: { "operation.key": { $exists: true } } },

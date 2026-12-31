@@ -2,7 +2,11 @@
 
 The landing page at `/` and email sign-in at `/sign-in` are implemented. Registration at `/sign-in?mode=signup` leads to the same sign-in prompt at `/sign-in?mode=registered` for new and existing addresses. Sign-in preserves validated invitation paths. Otherwise `/dashboard` resolves the session and directs accounts without a wedding to `/onboarding`. Signed-in visitors can also open the workspace from the homepage.
 
-Implemented private pages include `/onboarding` (welcome, details, celebrations, created and join steps), `/join/[token]`, `/dashboard`, `/events`, `/events/[eventId]`, `/guests`, `/rsvp` and `/settings/members`. Admins and Managers can open the celebration editor at `/events/[eventId]?edit=1`. Wedding edits at `/dashboard?edit=1` and invitations at `/settings/members?invite=1` remain Admin-only. All mapped private pages except Gallery are implemented. The Admin can publish a general invitation separately from personal RSVP links. Photo and gallery links are deferred.
+Implemented private pages include `/onboarding` (welcome, details, celebrations, created and join steps), `/join/[token]`, `/dashboard`, `/events`, `/events/[eventId]`, `/guests`, `/rsvp` and `/settings/members`. Admins and Managers can open the celebration editor at `/events/[eventId]?edit=1`. Wedding edits at `/dashboard?edit=1` and invitations at `/settings/members?invite=1` remain Admin-only. The Admin can publish a general invitation separately from personal RSVP links. The [gallery](GALLERY_PLAN.md) is available in local development.
+
+- `/gallery?event=<eventId>` filters the member gallery. Use `unassigned` for photos without a celebration or `review` for the Admin and Manager queue.
+- `/api/v1/gallery` lists photos with `GET`, uploads one file with `PUT` and processes member changes with `POST`. `/api/v1/gallery/[id]` redirects to an authorized thumbnail or preview.
+- `/photo-upload/[token]` accepts submissions via `PUT /api/v1/public/photo-upload/[token]`. Separate viewing links at `/gallery/[token]` use `GET /api/v1/public/gallery/[token]` and `GET /api/v1/public/gallery/[token]/[id]`.
 
 ## Full product map
 
